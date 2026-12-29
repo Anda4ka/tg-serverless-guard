@@ -11,21 +11,45 @@ export function providerNeedsKey(provider) {
   return String(provider || 'kilo') !== 'kilo';
 }
 
-export async function getAiKey(chatId) {
+// Keys are stored per provider so a key is never sent to a provider it was not saved for.
+function aiKeyName(chatId, provider) {
+  return `ai_key:${chatId}:${provider}`;
+}
+
+// Before per-provider storage there was one `ai_key:<chatId>` entry with no provider recorded.
+// It is only reused for the provider its format identifies.
+export function legacyKeyProvider(apiKey) {
+  const key = String(apiKey || '');
+  if (key.startsWith('sk-or-')) return 'openrouter';
+  if (key.startsWith('AIza')) return 'gemini';
+  if (key.startsWith('sk-')) return 'openai';
+  return '';
+}
+
+export async function getAiKey(chatId, provider) {
+  if (!providerNeedsKey(provider)) return '';
   try {
-    return (await kv.get(`ai_key:${chatId}`)) || '';
+    const own = await kv.get(aiKeyName(chatId, provider));
+    if (own) return own;
+    const legacy = await kv.get(`ai_key:${chatId}`);
+    return legacy && legacyKeyProvider(legacy) === provider ? legacy : '';
   } catch (_) {
     return '';
   }
 }
 
-export async function setAiKey(chatId, apiKey) {
+export async function setAiKey(chatId, provider, apiKey) {
+  if (!providerNeedsKey(provider)) return false;
+  const legacy = await kv.get(`ai_key:${chatId}`);
+  if (legacy && legacyKeyProvider(legacy) === provider) {
+    await kv.delete(`ai_key:${chatId}`);
+  }
   const clean = String(apiKey || '').trim();
   if (!clean) {
-    await kv.delete(`ai_key:${chatId}`);
+    await kv.delete(aiKeyName(chatId, provider));
     return false;
   }
-  await kv.set(`ai_key:${chatId}`, clean);
+  await kv.set(aiKeyName(chatId, provider), clean);
   return true;
 }
 
@@ -103,7 +127,7 @@ export async function classifyWithAI(chatId, text, settings, { userName = '' } =
   if (cleanText.length < 12 && cleanName.length < 12) return { spam: false };
 
   const provider = settings.aiProvider || 'kilo';
-  const apiKey = await getAiKey(chatId);
+  const apiKey = await getAiKey(chatId, provider);
 
   if (providerNeedsKey(provider) && !apiKey) {
     return { spam: false };
@@ -125,7 +149,7 @@ export async function classifyWithAI(chatId, text, settings, { userName = '' } =
       const chain = [preferred, ...KILO_FALLBACK_MODELS.filter((m) => m !== preferred)];
       for (const m of chain) {
         try {
-          const verdict = await callOpenAiCompat(KILO_ENDPOINT, m, payloadText, apiKey);
+          const verdict = await callOpenAiCompat(KILO_ENDPOINT, m, payloadText);
           if (verdict) {
             if (verdict.spam && verdict.confidence >= 0.85) {
               return { ...verdict, model: m };

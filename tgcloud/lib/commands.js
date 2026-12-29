@@ -288,7 +288,7 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     }
     if (!['openrouter', 'gemini', 'openai'].includes(provider) || !args[1]) {
       const s = await getChatSettings(targetChatId);
-      const hasKey = Boolean(await getAiKey(targetChatId));
+      const hasKey = Boolean(await getAiKey(targetChatId, s.aiProvider));
       await replyFn(
         `🤖 <b>AI Anti-Spam</b> (${s.aiSpamEnabled ? '✅ ON' : '❌ OFF'}, provider: <code>${s.aiProvider}</code>, model: <code>${s.aiModel}</code>, key: ${s.aiProvider === 'kilo' ? 'not needed ($0)' : (hasKey ? 'configured' : 'missing')})\n\n` +
         `Commands:\n<code>/setai kilo [model]</code> — free, no API key needed\n<code>/setai openrouter YOUR_KEY [model]</code>\n<code>/setai gemini YOUR_KEY [model]</code>\n<code>/setai openai YOUR_KEY [model]</code>\n<code>/setai off</code>`
@@ -302,7 +302,7 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
         ? 'gpt-4o-mini'
         : 'google/gemini-2.5-flash-lite';
     const model = args[2] || defaultModel;
-    await setAiKey(targetChatId, key);
+    await setAiKey(targetChatId, provider, key);
     await updateChatSettings(targetChatId, {
       aiProvider: provider,
       aiModel: model,

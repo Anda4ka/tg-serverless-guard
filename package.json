@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Zero-VPS Telegram chat moderation bot + Mini App Admin Dashboard running 100% natively on Telegram Serverless",
   "scripts": {
+    "test": "node --import ./test/register.mjs --test test/*.test.mjs",
     "deploy": "tgcloud push",
     "migrate": "tgcloud migrate",
     "bootstrap": "tgcloud run tasks/bootstrap '{}'",

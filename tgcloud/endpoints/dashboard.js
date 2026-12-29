@@ -20,12 +20,12 @@ export default async function (input, ctx) {
     throw new EndpointError('Admin access required.', { code: 'FORBIDDEN' });
   }
 
-  const [settings, stats, logs, triggers, aiKey] = await Promise.all([
-    getChatSettings(chatId),
+  const settings = await getChatSettings(chatId);
+  const [stats, logs, triggers, aiKey] = await Promise.all([
     getStats7d(chatId),
     getRecentLogs(chatId, 40),
     listTriggers(chatId),
-    getAiKey(chatId),
+    getAiKey(chatId, settings.aiProvider),
   ]);
 
   let chatTitle = `Chat ${chatId}`;

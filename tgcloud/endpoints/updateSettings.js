@@ -88,25 +88,25 @@ export default async function (input, ctx) {
   if (typeof body.aiModel === 'string' && body.aiModel.trim()) {
     patch.aiModel = body.aiModel.trim().slice(0, 120);
   }
+  const effectiveProvider = patch.aiProvider || cur.aiProvider;
   if (typeof body.aiApiKey === 'string') {
-    await setAiKey(chatId, body.aiApiKey);
+    await setAiKey(chatId, effectiveProvider, body.aiApiKey);
   }
   if (body.clearAiKey === true) {
-    await setAiKey(chatId, '');
-    if (providerNeedsKey(patch.aiProvider || cur.aiProvider)) {
+    await setAiKey(chatId, effectiveProvider, '');
+    if (providerNeedsKey(effectiveProvider)) {
       patch.aiSpamEnabled = false;
     }
   }
 
-  const effectiveProvider = patch.aiProvider || cur.aiProvider;
   if (patch.aiSpamEnabled === true && providerNeedsKey(effectiveProvider)) {
-    const hasKey = Boolean(await getAiKey(chatId));
+    const hasKey = Boolean(await getAiKey(chatId, effectiveProvider));
     if (!hasKey) {
       throw new EndpointError('Save an API key first or select keyless Kilo Gateway ($0).', { code: 'NO_AI_KEY' });
     }
   }
 
   const updated = await updateChatSettings(chatId, patch);
-  const hasAiKey = Boolean(await getAiKey(chatId));
+  const hasAiKey = Boolean(await getAiKey(chatId, updated.aiProvider));
   return { settings: updated, hasAiKey, nowSec: nowSec() };
 }
