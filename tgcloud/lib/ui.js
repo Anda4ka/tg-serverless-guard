@@ -38,7 +38,7 @@ function onOff(v) {
 export async function buildSettingsView(chatId) {
   const s = await getChatSettings(chatId);
   const stats = await getStats7d(chatId);
-  const hasAiKey = Boolean(await getAiKey(chatId));
+  const hasAiKey = Boolean(await getAiKey(chatId, s.aiProvider));
 
   const bans = (stats.ban || 0) + (stats.cas_ban || 0) + (stats.voteban || 0) + (stats.ban_spam || 0);
   const dels = (stats.delete || 0) + (stats.delete_hint || 0) + (stats.delete_warn || 0);
@@ -155,7 +155,7 @@ export async function handleSettingsCallback(cb, action, rawChatId) {
       toast = '🚨 Anti-raid enabled for 30 minutes!';
     }
   } else if (action === 'ais') {
-    const hasKey = Boolean(await getAiKey(chatId));
+    const hasKey = Boolean(await getAiKey(chatId, s.aiProvider));
     if (!s.aiSpamEnabled && providerNeedsKey(s.aiProvider) && !hasKey) {
       await api.answerCallbackQuery({
         callback_query_id: cb.id,

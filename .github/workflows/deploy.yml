@@ -25,6 +25,9 @@ jobs:
           done
           echo "All JS modules passed syntax check."
 
+      - name: Run tests
+        run: npm test
+
   deploy:
     name: Deploy to Telegram Serverless
     needs: validate
