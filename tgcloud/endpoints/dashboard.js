@@ -9,12 +9,15 @@ import { ALLOWED_DOMAINS } from '../lib/allowedDomains.js';
 export default async function (input, ctx) {
   const user = ctx?.initData?.user;
   if (!user?.id) {
-    throw new EndpointError('Открой админку внутри Telegram.', { code: 'UNAUTHORIZED' });
+    throw new EndpointError('Open the dashboard inside Telegram.', { code: 'UNAUTHORIZED' });
   }
 
   const chatId = await getPrimaryGroupId();
+  if (!chatId) {
+    throw new EndpointError('No group bound yet. Add the bot as admin in your group first.', { code: 'NO_CHAT' });
+  }
   if (!(await isChatAdmin(chatId, user.id))) {
-    throw new EndpointError('Доступ только для администраторов чата.', { code: 'FORBIDDEN' });
+    throw new EndpointError('Admin access required.', { code: 'FORBIDDEN' });
   }
 
   const [settings, stats, logs, triggers, aiKey] = await Promise.all([
@@ -25,7 +28,7 @@ export default async function (input, ctx) {
     getAiKey(chatId),
   ]);
 
-  let chatTitle = `Чат ${chatId}`;
+  let chatTitle = `Chat ${chatId}`;
   try {
     const info = await api.getChat({ chat_id: chatId });
     if (info?.title) chatTitle = info.title;

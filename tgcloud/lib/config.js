@@ -1,20 +1,20 @@
 import { api, kv, cache } from 'sdk';
 
 // ============================================================================
-// BOT CONFIGURATION (edit these OR set via GitHub Actions repo variables)
+// BOT CONFIGURATION (edit these OR set via GitHub Actions repository variables)
 // ============================================================================
-export const PRIMARY_CHAT_ID = 0;       // Supergroup ID, e.g. -1001234567890 (0 = auto-detect on /settings or /bind)
-export const CHANNEL_ID = 0;            // Linked public channel ID, e.g. -1009876543210 (0 = auto-detect from group)
-export const CHANNEL_USERNAME = '';     // Channel username without @ (used for soft subscribe nudge)
+export const PRIMARY_CHAT_ID = 0;       // Supergroup ID, e.g. -1001234567890 (0 = auto-bind first group)
+export const CHANNEL_ID = 0;            // Linked public channel ID, e.g. -1009876543210 (optional)
+export const CHANNEL_USERNAME = '';     // Channel username without @ (for soft subscribe nudge)
 export const MINI_APP_URL = '';         // https://app<YOUR_BOT_ID>.tgcloud.ai/ (auto-filled by GitHub Actions)
 
 // Numeric Telegram user IDs of bot owners (e.g. [123456789]).
-// If left empty, any group administrator of the bound chat can manage the bot.
+// If left empty, any administrator of the bound chat can manage the bot.
 export const OWNER_IDS = new Set([
   // 123456789,
 ]);
 
-// Optional extra Telegram usernames always allowed in newcomer links (lowercase, without @)
+// Extra Telegram usernames always allowed in newcomer links (lowercase, without @)
 export const EXTRA_ALLOWED_TG_USERNAMES = [];
 // ============================================================================
 
@@ -39,43 +39,46 @@ function buildAllowedChatSet() {
 export const ALLOWED_CHAT_IDS = buildAllowedChatSet();
 
 export const DEFAULT_STOP_WORDS = [
-  'подробности в профиле',
+  // English high-confidence TG spam phrases
+  'check my bio',
+  'link in bio',
+  'link in profile',
+  'dm me for work',
+  'dm for promo',
+  'guaranteed profit',
+  'crypto signals vip',
+  'claim free airdrop',
+  'passive income daily',
+  'earn money online fast',
+  'free casino bonus',
+  'onlyfans leaks',
+  // Common Cyrillic TG spam phrases (normalized against homoglyphs)
   'ссылка в профиле',
   'ссылка в био',
+  'подробности в профиле',
   'переходи в профиль',
   'переходи в био',
-  'смотри в профиле',
   'фулл в профиле',
   'фулл в био',
   'слив фулл',
   'интим в профиле',
-  'интим в био',
   'заработок без вложений',
   'доход без вложений',
   'пассивный доход',
   'удаленный заработок',
-  'ищу людей на удаленку',
   'арбитраж крипты',
   'p2p связка',
-  'связки p2p',
-  'крипто связка',
-  'быстрый заработок',
-  'легкие деньги',
   'выплаты каждый день',
   'промокод на фрибет',
-  'бонус за регистрацию',
   'казино онлайн',
   'накрутка подписчиков',
-  'пробив по номеру',
-  'обнал карт',
 ];
 
 export const DEFAULT_RULES_TEXT =
-  '📜 <b>Правила чата / Chat Rules</b>\n\n' +
-  '1. Без спама, рекламы, инвайтов и скама.\n' +
-  '2. Уважительное общение без флуда.\n' +
-  '3. Новым участникам доступны ссылки на популярные сайты и @ботов; медиа и пересылки открываются после 3 обычных сообщений.\n\n' +
-  '<i>EN: No spam, ads, invite links or scams. Media & forwards unlock after 3 normal messages.</i>';
+  '📜 <b>Chat Rules</b>\n\n' +
+  '1. No spam, ads, scam links, or invite links.\n' +
+  '2. Keep discussions respectful and flood-free.\n' +
+  '3. New members can share links to popular sites &amp; @bots; media, forwards, and external links unlock after 3 normal messages.';
 
 export const DEFAULT_SETTINGS = {
   captchaEnabled: true,
@@ -109,7 +112,6 @@ export const DEFAULT_SETTINGS = {
 
 export async function isAllowedChat(chatId) {
   if (!chatId) return false;
-  // Open mode if user has not pinned a specific PRIMARY_CHAT_ID yet
   if (ALLOWED_CHAT_IDS.size === 0) {
     try {
       const stored = await kv.get('primary_group_id');

@@ -14,17 +14,17 @@ export default async function (input, ctx) {
 
   const chatId = await getPrimaryGroupId();
   if (!(await isChatAdmin(chatId, user.id))) {
-    throw new EndpointError('Только для администраторов.', { code: 'FORBIDDEN' });
+    throw new EndpointError('Admin access required.', { code: 'FORBIDDEN' });
   }
 
   const action = String(input?.action || '');
   const targetUid = Number(input?.userId);
   if (!targetUid || Number.isNaN(targetUid)) {
-    throw new EndpointError('Укажи корректный числовой user_id.', { code: 'INVALID' });
+    throw new EndpointError('Enter a valid numeric user_id.', { code: 'INVALID' });
   }
 
   if (action !== 'unban' && action !== 'unmute' && (await isChatAdmin(chatId, targetUid))) {
-    throw new EndpointError('Нельзя применить к администратору.', { code: 'FORBIDDEN' });
+    throw new EndpointError('Cannot moderate a chat administrator.', { code: 'FORBIDDEN' });
   }
 
   const s = await getChatSettings(chatId);
@@ -34,7 +34,7 @@ export default async function (input, ctx) {
       await api.banChatMember({ chat_id: chatId, user_id: targetUid });
       await upsertMember(chatId, targetUid, { trusted: false, warns: 0 });
       await logModAction(chatId, targetUid, 'ban', 'Mini App', user.id);
-      return { ok: true, message: `Пользователь ${targetUid} забанен.` };
+      return { ok: true, message: `User ${targetUid} banned.` };
     }
 
     if (action === 'unban') {
@@ -43,17 +43,17 @@ export default async function (input, ctx) {
       await api.restrictChatMember({ chat_id: chatId, user_id: targetUid, permissions: perms }).catch(() => {});
       await upsertMember(chatId, targetUid, { warns: 0 });
       await logModAction(chatId, targetUid, 'unban', 'Mini App', user.id);
-      return { ok: true, message: `Пользователь ${targetUid} разбанен.` };
+      return { ok: true, message: `User ${targetUid} unbanned.` };
     }
 
     if (action === 'trust') {
       await upsertMember(chatId, targetUid, { trusted: true, safeCount: s.trustMessages, warns: 0 });
-      return { ok: true, message: `Пользователь ${targetUid} добавлен в доверенные.` };
+      return { ok: true, message: `User ${targetUid} marked trusted.` };
     }
 
     if (action === 'untrust') {
       await upsertMember(chatId, targetUid, { trusted: false, safeCount: 0 });
-      return { ok: true, message: `Доверие снято с ${targetUid}.` };
+      return { ok: true, message: `Trust removed from ${targetUid}.` };
     }
 
     if (action === 'mute') {
@@ -75,12 +75,12 @@ export default async function (input, ctx) {
           can_add_web_page_previews: false,
         },
       });
-      await logModAction(chatId, targetUid, 'mute', `Mini App (${minutes}м)`, user.id);
-      return { ok: true, message: `Пользователь ${targetUid} в муте на ${minutes} мин.` };
+      await logModAction(chatId, targetUid, 'mute', `Mini App (${minutes}m)`, user.id);
+      return { ok: true, message: `User ${targetUid} muted for ${minutes}m.` };
     }
   } catch (e) {
-    throw new EndpointError(e?.description || e?.message || 'Ошибка Telegram API', { code: 'TG_API' });
+    throw new EndpointError(e?.description || e?.message || 'Telegram API error', { code: 'TG_API' });
   }
 
-  throw new EndpointError('Неизвестное действие.', { code: 'BAD_REQUEST' });
+  throw new EndpointError('Unknown action.', { code: 'BAD_REQUEST' });
 }

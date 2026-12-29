@@ -37,9 +37,9 @@ function parseDurationSec(token) {
 }
 
 function formatDuration(sec) {
-  if (sec >= 86400 && sec % 86400 === 0) return `${sec / 86400} д.`;
-  if (sec >= 3600 && sec % 3600 === 0) return `${sec / 3600} ч.`;
-  return `${Math.max(1, Math.round(sec / 60))} мин.`;
+  if (sec >= 86400 && sec % 86400 === 0) return `${sec / 86400}d`;
+  if (sec >= 3600 && sec % 3600 === 0) return `${sec / 3600}h`;
+  return `${Math.max(1, Math.round(sec / 60))}m`;
 }
 
 function cleanDomain(raw) {
@@ -76,24 +76,24 @@ function resolveTarget(msg, args) {
 
 function buildHelpText() {
   return (
-    `🛡️ <b>Команды модератора</b>\n\n` +
-    `<b>Модерация (реплаем в чате или по ID из ЛС):</b>\n` +
-    `• <code>/ban [причина]</code> | <code>/unban &lt;id&gt;</code>\n` +
+    `🛡️ <b>Moderator Commands</b>\n\n` +
+    `<b>Moderation (reply in group or by user_id in DM):</b>\n` +
+    `• <code>/ban [reason]</code> | <code>/unban &lt;id&gt;</code>\n` +
     `• <code>/mute [10m|1h|1d]</code> | <code>/unmute</code>\n` +
-    `• <code>/warn [причина]</code> | <code>/unwarn</code>\n` +
-    `• <code>/trust</code> / <code>/untrust</code> — доверие\n` +
-    `• <code>/del</code> — тихо удалить сообщение\n` +
-    `• <code>/raid [30m|off]</code> — режим анти-рейда\n\n` +
-    `<b>Списки, триггеры, ИИ (работают и в ЛС!):</b>\n` +
-    `• <code>/settings</code> — настройки + Mini App Админка\n` +
-    `• <code>/words</code>, <code>/addword</code>, <code>/delword</code> — стоп-слова\n` +
-    `• <code>/domains</code>, <code>/allowdomain</code>, <code>/blockdomain</code> — свои домены\n` +
-    `• <code>/triggers</code>, <code>/addtrigger ключ | RU | EN</code>, <code>/deltrigger id</code>\n` +
-    `• <code>/rules</code>, <code>/setrules текст</code> — правила чата\n` +
-    `• <code>/welcome текст</code> (<code>off</code> выкл.)\n` +
-    `• <code>/setai openrouter|gemini|openai KEY [model]</code>\n` +
-    `• <code>/stats</code> — сводка за 7 дней\n\n` +
-    `<b>Участникам:</b> <code>/voteban</code> (реплаем), <code>/rules</code>`
+    `• <code>/warn [reason]</code> | <code>/unwarn</code>\n` +
+    `• <code>/trust</code> / <code>/untrust</code> — toggle trusted status\n` +
+    `• <code>/del</code> — silently delete a replied message\n` +
+    `• <code>/raid [30m|off]</code> — toggle anti-raid mode\n\n` +
+    `<b>Lists, Triggers & AI (also work in DM!):</b>\n` +
+    `• <code>/settings</code> — settings panel + Mini App Admin\n` +
+    `• <code>/words</code>, <code>/addword</code>, <code>/delword</code> — stop-words\n` +
+    `• <code>/domains</code>, <code>/allowdomain</code>, <code>/blockdomain</code> — custom domains\n` +
+    `• <code>/triggers</code>, <code>/addtrigger key | EN/RU | Alt</code>, <code>/deltrigger id</code>\n` +
+    `• <code>/rules</code>, <code>/setrules text</code> — chat rules\n` +
+    `• <code>/welcome text</code> (<code>off</code> to disable)\n` +
+    `• <code>/setai kilo|openrouter|gemini|openai [KEY] [model]</code>\n` +
+    `• <code>/stats</code> — 7-day moderation summary\n\n` +
+    `<b>Members:</b> <code>/voteban</code> (reply), <code>/rules</code>`
   );
 }
 
@@ -103,11 +103,11 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const bans = (stats.ban || 0) + (stats.cas_ban || 0) + (stats.voteban || 0) + (stats.ban_spam || 0);
     const dels = (stats.delete || 0) + (stats.delete_hint || 0) + (stats.delete_warn || 0);
     await replyFn(
-      `📊 <b>Статистика модерации за 7 дней:</b>\n` +
-      `• Банов: <b>${bans}</b> (CAS/LoLs: ${stats.cas_ban || 0}, спам: ${stats.ban_spam || 0})\n` +
-      `• Мутов: <b>${stats.mute || 0}</b> | Варнов: <b>${stats.warn || 0}</b>\n` +
-      `• Удалено нарушений: <b>${dels}</b>\n` +
-      `• Капча: <b>${stats.captcha_pass || 0}</b> ✅ / <b>${stats.captcha_fail || 0}</b> ❌`
+      `📊 <b>7-Day Moderation Stats:</b>\n` +
+      `• Bans: <b>${bans}</b> (CAS/LoLs: ${stats.cas_ban || 0}, spam: ${stats.ban_spam || 0})\n` +
+      `• Mutes: <b>${stats.mute || 0}</b> | Warns: <b>${stats.warn || 0}</b>\n` +
+      `• Deleted violations: <b>${dels}</b>\n` +
+      `• CAPTCHA: <b>${stats.captcha_pass || 0}</b> ✅ / <b>${stats.captcha_fail || 0}</b> ❌`
     );
     return true;
   }
@@ -116,13 +116,13 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const arg = (args[0] || '').toLowerCase();
     if (arg === 'off' || arg === '0' || arg === 'выкл') {
       await updateChatSettings(targetChatId, { raidModeUntil: 0 });
-      await replyFn('🟢 Режим анти-рейда выключен.');
+      await replyFn('🟢 Anti-raid mode disabled.');
       return true;
     }
     const dur = parseDurationSec(arg) || 1800;
     const clamped = Math.max(60, Math.min(86400, dur));
     await updateChatSettings(targetChatId, { raidModeUntil: nowSec() + clamped });
-    await replyFn(`🚨 Режим анти-рейда включён на <b>${formatDuration(clamped)}</b> (новички на паузе, новые входы отклоняются).`);
+    await replyFn(`🚨 Anti-raid mode enabled for <b>${formatDuration(clamped)}</b> (newcomers paused, new joins declined).`);
     return true;
   }
 
@@ -130,8 +130,8 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const s = await getChatSettings(targetChatId);
     const list = s.stopWords || [];
     const txt = list.length
-      ? `🚫 <b>Стоп-слова (${list.length}):</b>\n` + list.map((w) => `• <code>${escapeHtml(w)}</code>`).join('\n')
-      : '🚫 Список стоп-слов пуст. Добавить: <code>/addword фраза</code>';
+      ? `🚫 <b>Stop-words (${list.length}):</b>\n` + list.map((w) => `• <code>${escapeHtml(w)}</code>`).join('\n')
+      : '🚫 Stop-words list is empty. Add one: <code>/addword phrase</code>';
     await replyFn(txt);
     return true;
   }
@@ -139,7 +139,7 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
   if (cmd === '/addword') {
     const phrase = args.join(' ').trim();
     if (!phrase) {
-      await replyFn('Использование: <code>/addword фраза</code>');
+      await replyFn('Usage: <code>/addword phrase</code>');
       return true;
     }
     const s = await getChatSettings(targetChatId);
@@ -148,20 +148,20 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
       list.push(phrase);
       await updateChatSettings(targetChatId, { stopWords: list });
     }
-    await replyFn(`✅ Добавлено стоп-слово: <code>${escapeHtml(phrase)}</code>`);
+    await replyFn(`✅ Stop-word added: <code>${escapeHtml(phrase)}</code>`);
     return true;
   }
 
   if (cmd === '/delword') {
     const phrase = args.join(' ').trim();
     if (!phrase) {
-      await replyFn('Использование: <code>/delword фраза</code>');
+      await replyFn('Usage: <code>/delword phrase</code>');
       return true;
     }
     const s = await getChatSettings(targetChatId);
     const list = (s.stopWords || []).filter((w) => w.toLowerCase() !== phrase.toLowerCase());
     await updateChatSettings(targetChatId, { stopWords: list });
-    await replyFn(`🗑️ Удалено стоп-слово: <code>${escapeHtml(phrase)}</code>`);
+    await replyFn(`🗑️ Stop-word removed: <code>${escapeHtml(phrase)}</code>`);
     return true;
   }
 
@@ -170,12 +170,12 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const allow = s.allowedDomainsExtra || [];
     const block = s.blockedDomainsExtra || [];
     const txt =
-      `🌐 <b>Свои домены</b> (плюс встроенный Топ-493):\n\n` +
-      `✅ <b>Разрешённые (${allow.length}):</b>\n` +
-      (allow.length ? allow.map((d) => `• <code>${escapeHtml(d)}</code>`).join('\n') : '<i>пусто</i>') +
-      `\n\n🚫 <b>Заблокированные (${block.length}):</b>\n` +
-      (block.length ? block.map((d) => `• <code>${escapeHtml(d)}</code>`).join('\n') : '<i>пусто</i>') +
-      `\n\nКоманды: <code>/allowdomain site.com</code>, <code>/blockdomain bad.xyz</code>`;
+      `🌐 <b>Custom Domains</b> (plus built-in Top-490+):\n\n` +
+      `✅ <b>Allowed (${allow.length}):</b>\n` +
+      (allow.length ? allow.map((d) => `• <code>${escapeHtml(d)}</code>`).join('\n') : '<i>empty</i>') +
+      `\n\n🚫 <b>Blocked (${block.length}):</b>\n` +
+      (block.length ? block.map((d) => `• <code>${escapeHtml(d)}</code>`).join('\n') : '<i>empty</i>') +
+      `\n\nCommands: <code>/allowdomain site.com</code>, <code>/blockdomain bad.xyz</code>`;
     await replyFn(txt);
     return true;
   }
@@ -183,7 +183,7 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
   if (cmd === '/allowdomain') {
     const d = cleanDomain(args[0]);
     if (!d || !d.includes('.')) {
-      await replyFn('Использование: <code>/allowdomain example.com</code>');
+      await replyFn('Usage: <code>/allowdomain example.com</code>');
       return true;
     }
     const s = await getChatSettings(targetChatId);
@@ -191,14 +191,14 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const block = (s.blockedDomainsExtra || []).filter((x) => x !== d);
     if (!allow.includes(d)) allow.push(d);
     await updateChatSettings(targetChatId, { allowedDomainsExtra: allow, blockedDomainsExtra: block });
-    await replyFn(`✅ Домен <code>${escapeHtml(d)}</code> разрешён для новичков.`);
+    await replyFn(`✅ Domain <code>${escapeHtml(d)}</code> allowed for new members.`);
     return true;
   }
 
   if (cmd === '/blockdomain') {
     const d = cleanDomain(args[0]);
     if (!d || !d.includes('.')) {
-      await replyFn('Использование: <code>/blockdomain badsite.xyz</code>');
+      await replyFn('Usage: <code>/blockdomain badsite.xyz</code>');
       return true;
     }
     const s = await getChatSettings(targetChatId);
@@ -206,20 +206,20 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const block = [...(s.blockedDomainsExtra || [])];
     if (!block.includes(d)) block.push(d);
     await updateChatSettings(targetChatId, { allowedDomainsExtra: allow, blockedDomainsExtra: block });
-    await replyFn(`🚫 Домен <code>${escapeHtml(d)}</code> заблокирован для новичков.`);
+    await replyFn(`🚫 Domain <code>${escapeHtml(d)}</code> blocked for new members.`);
     return true;
   }
 
   if (cmd === '/triggers') {
     const list = await listTriggers(targetChatId);
     if (!list.length) {
-      await replyFn('⚡ Триггеров пока нет.\nДобавить: <code>/addtrigger ключ1, ключ2 | Ответ RU | Reply EN</code>');
+      await replyFn('⚡ No FAQ triggers yet.\nAdd one: <code>/addtrigger key1, key2 | Primary reply | Optional EN reply</code>');
       return true;
     }
     const lines = list.map((tr) =>
-      `• <b>#${tr.id}</b> ${tr.enabled ? '✅' : '❌'} <code>${escapeHtml(tr.keyword)}</code> → ${escapeHtml(tr.replyRu.slice(0, 60))}`
+      `• <b>#${tr.id}</b> ${tr.enabled ? '✅' : '❌'} <code>${escapeHtml(tr.keyword)}</code> → ${escapeHtml((tr.replyEn || tr.replyRu).slice(0, 60))}`
     );
-    await replyFn(`⚡ <b>FAQ-триггеры (${list.length}):</b>\n` + lines.join('\n') + `\n\nУдалить: <code>/deltrigger ID</code>`);
+    await replyFn(`⚡ <b>FAQ Triggers (${list.length}):</b>\n` + lines.join('\n') + `\n\nRemove: <code>/deltrigger ID</code>`);
     return true;
   }
 
@@ -227,22 +227,22 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const raw = args.join(' ');
     const parts = raw.split('|').map((p) => p.trim());
     if (parts.length < 2 || !parts[0] || !parts[1]) {
-      await replyFn('Формат: <code>/addtrigger ключевое слово | Ответ на русском | Optional English reply</code>');
+      await replyFn('Format: <code>/addtrigger keyword1, keyword2 | Reply | Optional second-language reply</code>');
       return true;
     }
-    const created = await addTrigger(targetChatId, parts[0], parts[1], parts[2] || '');
-    await replyFn(`✅ Триггер <b>#${created?.id}</b> добавлен для: <code>${escapeHtml(parts[0])}</code>`);
+    const created = await addTrigger(targetChatId, parts[0], parts[1], parts[2] || parts[1]);
+    await replyFn(`✅ Trigger <b>#${created?.id}</b> added for: <code>${escapeHtml(parts[0])}</code>`);
     return true;
   }
 
   if (cmd === '/deltrigger') {
     const id = Number(args[0]);
     if (!id) {
-      await replyFn('Использование: <code>/deltrigger ID</code> (посмотри ID в <code>/triggers</code>)');
+      await replyFn('Usage: <code>/deltrigger ID</code> (check IDs with <code>/triggers</code>)');
       return true;
     }
     await deleteTrigger(targetChatId, id);
-    await replyFn(`🗑️ Триггер <b>#${id}</b> удалён.`);
+    await replyFn(`🗑️ Trigger <b>#${id}</b> removed.`);
     return true;
   }
 
@@ -250,10 +250,10 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const val = args.join(' ').trim();
     if (!val || val.toLowerCase() === 'off' || val === '-') {
       await updateChatSettings(targetChatId, { welcomeText: '' });
-      await replyFn('🔇 Приветствие после капчи выключено.');
+      await replyFn('🔇 Post-CAPTCHA welcome message disabled.');
     } else {
       await updateChatSettings(targetChatId, { welcomeText: val });
-      await replyFn('✅ Приветствие обновлено. Используй <code>{user}</code> для упоминания.');
+      await replyFn('✅ Welcome message updated. Use <code>{user}</code> to mention the newcomer.');
     }
     return true;
   }
@@ -261,11 +261,11 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
   if (cmd === '/setrules') {
     const val = args.join(' ').trim();
     if (!val) {
-      await replyFn('Использование: <code>/setrules текст правил</code>');
+      await replyFn('Usage: <code>/setrules your rules text</code>');
       return true;
     }
     await updateChatSettings(targetChatId, { rulesText: val });
-    await replyFn('✅ Правила чата обновлены (проверь командой <code>/rules</code>).');
+    await replyFn('✅ Chat rules updated (preview with <code>/rules</code>).');
     return true;
   }
 
@@ -273,7 +273,7 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     const provider = (args[0] || '').toLowerCase();
     if (provider === 'off') {
       await updateChatSettings(targetChatId, { aiSpamEnabled: false });
-      await replyFn('❌ ИИ-фильтр выключен.');
+      await replyFn('❌ AI spam filter disabled.');
       return true;
     }
     if (provider === 'kilo') {
@@ -283,15 +283,15 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
         aiModel: model,
         aiSpamEnabled: true,
       });
-      await replyFn(`🤖 ИИ-антиспам на <b>Kilo Gateway ($0 без ключа)</b> включён!\nМодель: <code>${escapeHtml(model)}</code> (+ авто-фолбек).`);
+      await replyFn(`🤖 AI anti-spam via <b>Kilo Gateway ($0 keyless)</b> enabled!\nModel: <code>${escapeHtml(model)}</code> (+ auto-fallback).`);
       return true;
     }
     if (!['openrouter', 'gemini', 'openai'].includes(provider) || !args[1]) {
       const s = await getChatSettings(targetChatId);
       const hasKey = Boolean(await getAiKey(targetChatId));
       await replyFn(
-        `🤖 <b>ИИ-антиспам</b> (${s.aiSpamEnabled ? '✅ вкл' : '❌ выкл'}, провайдер: <code>${s.aiProvider}</code>, модель: <code>${s.aiModel}</code>, ключ: ${s.aiProvider === 'kilo' ? 'не нужен ($0)' : (hasKey ? 'есть' : 'нет')})\n\n` +
-        `Команды:\n<code>/setai kilo [модель]</code> — бесплатно без ключа\n<code>/setai openrouter ВАШ_КЛЮЧ [модель]</code>\n<code>/setai gemini ВАШ_КЛЮЧ [модель]</code>\n<code>/setai off</code>`
+        `🤖 <b>AI Anti-Spam</b> (${s.aiSpamEnabled ? '✅ ON' : '❌ OFF'}, provider: <code>${s.aiProvider}</code>, model: <code>${s.aiModel}</code>, key: ${s.aiProvider === 'kilo' ? 'not needed ($0)' : (hasKey ? 'configured' : 'missing')})\n\n` +
+        `Commands:\n<code>/setai kilo [model]</code> — free, no API key needed\n<code>/setai openrouter YOUR_KEY [model]</code>\n<code>/setai gemini YOUR_KEY [model]</code>\n<code>/setai openai YOUR_KEY [model]</code>\n<code>/setai off</code>`
       );
       return true;
     }
@@ -308,7 +308,7 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
       aiModel: model,
       aiSpamEnabled: true,
     });
-    await replyFn(`🤖 ИИ-антиспам включён!\nПровайдер: <code>${provider}</code>\nМодель: <code>${escapeHtml(model)}</code>`);
+    await replyFn(`🤖 AI anti-spam enabled!\nProvider: <code>${provider}</code>\nModel: <code>${escapeHtml(model)}</code>`);
     return true;
   }
 
@@ -337,7 +337,7 @@ export async function handlePrivateCommand(msg) {
       }
       await api.sendMessage({
         chat_id: msg.chat.id,
-        text: '⛔ Настройки доступны только администраторам этого чата.',
+        text: '⛔ Settings are available to chat administrators only.',
       });
       return true;
     }
@@ -357,7 +357,7 @@ export async function handlePrivateCommand(msg) {
 
     await api.sendMessage({
       chat_id: msg.chat.id,
-      text: '🛡️ Это личный бот-модератор чата. Если ты администратор, открой /settings.',
+      text: '🛡️ Personal Telegram moderation bot running on Telegram Serverless. If you are an admin, open /settings.',
     });
     return true;
   }
@@ -369,7 +369,7 @@ export async function handlePrivateCommand(msg) {
     if (!isAdmin) {
       await api.sendMessage({
         chat_id: msg.chat.id,
-        text: '⛔ Нет прав администратора в целевом чате.',
+        text: '⛔ You do not have admin permissions in the target chat.',
       });
       return true;
     }
@@ -386,7 +386,7 @@ export async function handlePrivateCommand(msg) {
   if (cmd === '/id') {
     await api.sendMessage({
       chat_id: msg.chat.id,
-      text: `👤 Твой user_id: <code>${userId}</code>`,
+      text: `👤 Your user_id: <code>${userId}</code>`,
       parse_mode: 'HTML',
     });
     return true;
@@ -419,7 +419,7 @@ export async function handlePrivateCommand(msg) {
   if (dmAdminCmds.has(cmd)) {
     const targetChatId = await getPrimaryGroupId();
     if (!(await isChatAdmin(targetChatId, userId))) {
-      await api.sendMessage({ chat_id: msg.chat.id, text: '⛔ Нет прав администратора.' });
+      await api.sendMessage({ chat_id: msg.chat.id, text: '⛔ Admin permissions required.' });
       return true;
     }
 
@@ -435,7 +435,7 @@ export async function handlePrivateCommand(msg) {
 
     const targetUid = args[0] && /^\d{5,}$/.test(args[0]) ? Number(args[0]) : 0;
     if (!targetUid) {
-      await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `Укажи user_id, например: <code>${cmd} 123456789</code>` });
+      await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `Provide a user_id, e.g. <code>${cmd} 123456789</code>` });
       return true;
     }
 
@@ -443,10 +443,10 @@ export async function handlePrivateCommand(msg) {
       const reason = args.slice(1).join(' ').trim();
       try {
         await api.banChatMember({ chat_id: targetChatId, user_id: targetUid });
-        await logModAction(targetChatId, targetUid, 'ban', reason || 'бан из ЛС', userId);
-        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `🔨 Пользователь <code>${targetUid}</code> забанен в чате.` });
+        await logModAction(targetChatId, targetUid, 'ban', reason || 'banned from DM', userId);
+        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `🔨 User <code>${targetUid}</code> banned from chat.` });
       } catch (e) {
-        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Ошибка: ${e?.description || e?.message}` });
+        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Error: ${e?.description || e?.message}` });
       }
       return true;
     }
@@ -454,9 +454,9 @@ export async function handlePrivateCommand(msg) {
     if (cmd === '/unban') {
       try {
         await api.unbanChatMember({ chat_id: targetChatId, user_id: targetUid, only_if_banned: true });
-        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `✅ Пользователь <code>${targetUid}</code> разбанен.` });
+        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `✅ User <code>${targetUid}</code> unbanned.` });
       } catch (e) {
-        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Ошибка: ${e?.description || e?.message}` });
+        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Error: ${e?.description || e?.message}` });
       }
       return true;
     }
@@ -481,10 +481,10 @@ export async function handlePrivateCommand(msg) {
             can_add_web_page_previews: false,
           },
         });
-        await logModAction(targetChatId, targetUid, 'mute', `${formatDuration(dur)} (из ЛС)`, userId);
-        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `🔇 Пользователь <code>${targetUid}</code> в муте на ${formatDuration(dur)}.` });
+        await logModAction(targetChatId, targetUid, 'mute', `${formatDuration(dur)} (from DM)`, userId);
+        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `🔇 User <code>${targetUid}</code> muted for ${formatDuration(dur)}.` });
       } catch (e) {
-        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Ошибка: ${e?.description || e?.message}` });
+        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Error: ${e?.description || e?.message}` });
       }
       return true;
     }
@@ -493,9 +493,9 @@ export async function handlePrivateCommand(msg) {
       try {
         const perms = await getDefaultChatPermissions(targetChatId);
         await api.restrictChatMember({ chat_id: targetChatId, user_id: targetUid, permissions: perms });
-        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `🔊 Мут снят с <code>${targetUid}</code>.` });
+        await api.sendMessage({ chat_id: msg.chat.id, parse_mode: 'HTML', text: `🔊 User <code>${targetUid}</code> unmuted.` });
       } catch (e) {
-        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Ошибка: ${e?.description || e?.message}` });
+        await api.sendMessage({ chat_id: msg.chat.id, text: `⚠️ Error: ${e?.description || e?.message}` });
       }
       return true;
     }
@@ -538,8 +538,8 @@ export async function handleGroupCommand(msg) {
     const targetId = msg.reply_to_message?.from?.id;
     const reply =
       `💬 Chat ID: <code>${chatId}</code>\n` +
-      `👤 Твой ID: <code>${actorId}</code>` +
-      (targetId ? `\n🎯 ID автора реплая: <code>${targetId}</code>` : '');
+      `👤 Your ID: <code>${actorId}</code>` +
+      (targetId ? `\n🎯 Replied user ID: <code>${targetId}</code>` : '');
     await safeDeleteMessage(chatId, msg.message_id);
     await sendPrivateInChat(chatId, actorId, reply, 30);
     return true;
@@ -572,9 +572,9 @@ export async function handleGroupCommand(msg) {
 
   if (cmd === '/settings') {
     const deepLink = `https://t.me/${botUsername}?start=settings_${chatId}`;
-    await sendPrivateInChat(chatId, actorId, '⚙️ Открой панель настроек и Mini App админку в личке с ботом:', 45, {
+    await sendPrivateInChat(chatId, actorId, '⚙️ Open the settings panel & Mini App Dashboard in DM:', 45, {
       reply_markup: {
-        inline_keyboard: [[{ text: '⚙️ Открыть настройки', url: deepLink }]],
+        inline_keyboard: [[{ text: '⚙️ Open Settings', url: deepLink }]],
       },
     });
     return true;
@@ -588,19 +588,19 @@ export async function handleGroupCommand(msg) {
   if (cmd === '/del') {
     if (msg.reply_to_message?.message_id) {
       await safeDeleteMessage(chatId, msg.reply_to_message.message_id);
-      await logModAction(chatId, msg.reply_to_message.from?.id || 0, 'delete', 'ручное /del', actorId);
+      await logModAction(chatId, msg.reply_to_message.from?.id || 0, 'delete', 'manual /del', actorId);
     }
     return true;
   }
 
   const target = resolveTarget(msg, args);
   if (!target) {
-    await sendTempMessage(chatId, 'Ответь реплаем на сообщение пользователя или укажи его user_id.', 15);
+    await sendTempMessage(chatId, 'Reply to a user message or specify their user_id.', 15);
     return true;
   }
 
   if (cmd !== '/unban' && cmd !== '/unmute' && await isChatAdmin(chatId, target.userId)) {
-    await sendTempMessage(chatId, '⛔ Нельзя применить к администратору.', 12);
+    await sendTempMessage(chatId, '⛔ Cannot apply this action to an administrator.', 12);
     return true;
   }
 
@@ -609,14 +609,14 @@ export async function handleGroupCommand(msg) {
     if (target.replyMsgId) await safeDeleteMessage(chatId, target.replyMsgId);
     try {
       await api.banChatMember({ chat_id: chatId, user_id: target.userId, revoke_messages: false });
-      await logModAction(chatId, target.userId, 'ban', reason || 'ручной бан', actorId);
+      await logModAction(chatId, target.userId, 'ban', reason || 'manual ban', actorId);
       await sendTempMessage(
         chatId,
-        `🔨 ${formatUser(target.user)} забанен.` + (reason ? `\nПричина: ${escapeHtml(reason)}` : ''),
+        `🔨 ${formatUser(target.user)} has been banned.` + (reason ? `\nReason: ${escapeHtml(reason)}` : ''),
         25
       );
     } catch (e) {
-      await sendTempMessage(chatId, `⚠️ Не удалось забанить: ${escapeHtml(e?.description || e?.message)}`, 15);
+      await sendTempMessage(chatId, `⚠️ Failed to ban: ${escapeHtml(e?.description || e?.message)}`, 15);
     }
     return true;
   }
@@ -624,9 +624,9 @@ export async function handleGroupCommand(msg) {
   if (cmd === '/unban') {
     try {
       await api.unbanChatMember({ chat_id: chatId, user_id: target.userId, only_if_banned: true });
-      await sendTempMessage(chatId, `✅ ${formatUser(target.user)} разбанен.`, 20);
+      await sendTempMessage(chatId, `✅ ${formatUser(target.user)} has been unbanned.`, 20);
     } catch (e) {
-      await sendTempMessage(chatId, `⚠️ Не удалось разбанить: ${escapeHtml(e?.description || e?.message)}`, 15);
+      await sendTempMessage(chatId, `⚠️ Failed to unban: ${escapeHtml(e?.description || e?.message)}`, 15);
     }
     return true;
   }
@@ -661,12 +661,12 @@ export async function handleGroupCommand(msg) {
       await logModAction(chatId, target.userId, 'mute', `${formatDuration(dur)} ${reason}`.trim(), actorId);
       await sendTempMessage(
         chatId,
-        `🔇 ${formatUser(target.user)} в муте на <b>${formatDuration(dur)}</b>.` +
-          (reason ? `\nПричина: ${escapeHtml(reason)}` : ''),
+        `🔇 ${formatUser(target.user)} muted for <b>${formatDuration(dur)}</b>.` +
+          (reason ? `\nReason: ${escapeHtml(reason)}` : ''),
         25
       );
     } catch (e) {
-      await sendTempMessage(chatId, `⚠️ Не удалось замутить: ${escapeHtml(e?.description || e?.message)}`, 15);
+      await sendTempMessage(chatId, `⚠️ Failed to mute: ${escapeHtml(e?.description || e?.message)}`, 15);
     }
     return true;
   }
@@ -679,9 +679,9 @@ export async function handleGroupCommand(msg) {
         user_id: target.userId,
         permissions: perms,
       });
-      await sendTempMessage(chatId, `🔊 Мут снят с ${formatUser(target.user)}.`, 20);
+      await sendTempMessage(chatId, `🔊 ${formatUser(target.user)} has been unmuted.`, 20);
     } catch (e) {
-      await sendTempMessage(chatId, `⚠️ Не удалось снять мут: ${escapeHtml(e?.description || e?.message)}`, 15);
+      await sendTempMessage(chatId, `⚠️ Failed to unmute: ${escapeHtml(e?.description || e?.message)}`, 15);
     }
     return true;
   }
@@ -692,7 +692,7 @@ export async function handleGroupCommand(msg) {
     const m = await getMember(chatId, target.userId);
     const nextWarns = (m.warns || 0) + 1;
     await upsertMember(chatId, target.userId, { warns: nextWarns });
-    await logModAction(chatId, target.userId, 'warn', reason || `варн ${nextWarns}/${s.maxWarns}`, actorId);
+    await logModAction(chatId, target.userId, 'warn', reason || `warn ${nextWarns}/${s.maxWarns}`, actorId);
 
     if (nextWarns >= s.maxWarns) {
       if (target.replyMsgId) await safeDeleteMessage(chatId, target.replyMsgId);
@@ -700,17 +700,17 @@ export async function handleGroupCommand(msg) {
         await api.banChatMember({ chat_id: chatId, user_id: target.userId });
       } catch (_) {}
       await upsertMember(chatId, target.userId, { warns: 0, trusted: false });
-      await logModAction(chatId, target.userId, 'ban', `лимит варнов (${nextWarns}/${s.maxWarns})`, actorId);
+      await logModAction(chatId, target.userId, 'ban', `warn limit (${nextWarns}/${s.maxWarns})`, actorId);
       await sendTempMessage(
         chatId,
-        `🔨 ${formatUser(target.user)} получил <b>${nextWarns}/${s.maxWarns}</b> предупреждений и забанен.`,
+        `🔨 ${formatUser(target.user)} reached <b>${nextWarns}/${s.maxWarns}</b> warnings and was banned.`,
         30
       );
     } else {
       await sendTempMessage(
         chatId,
-        `⚠️ ${formatUser(target.user)} получил предупреждение (<b>${nextWarns}/${s.maxWarns}</b>).` +
-          (reason ? `\nПричина: ${escapeHtml(reason)}` : ''),
+        `⚠️ ${formatUser(target.user)} received a warning (<b>${nextWarns}/${s.maxWarns}</b>).` +
+          (reason ? `\nReason: ${escapeHtml(reason)}` : ''),
         30
       );
     }
@@ -719,20 +719,20 @@ export async function handleGroupCommand(msg) {
 
   if (cmd === '/unwarn') {
     await upsertMember(chatId, target.userId, { warns: 0 });
-    await sendTempMessage(chatId, `✅ Предупреждения ${formatUser(target.user)} сброшены.`, 20);
+    await sendTempMessage(chatId, `✅ Warnings cleared for ${formatUser(target.user)}.`, 20);
     return true;
   }
 
   if (cmd === '/trust') {
     const s = await getChatSettings(chatId);
     await upsertMember(chatId, target.userId, { trusted: true, safeCount: s.trustMessages });
-    await sendTempMessage(chatId, `🤝 ${formatUser(target.user)} добавлен в доверенные.`, 20);
+    await sendTempMessage(chatId, `🤝 ${formatUser(target.user)} is now trusted.`, 20);
     return true;
   }
 
   if (cmd === '/untrust') {
     await upsertMember(chatId, target.userId, { trusted: false, safeCount: 0 });
-    await sendTempMessage(chatId, `🔄 Доверие снято с ${formatUser(target.user)}.`, 20);
+    await sendTempMessage(chatId, `🔄 Trust revoked for ${formatUser(target.user)}.`, 20);
     return true;
   }
 
@@ -748,7 +748,7 @@ async function handleVotebanCommand(msg) {
 
   const reply = msg.reply_to_message;
   if (!reply || !reply.from) {
-    await sendTempMessage(chatId, 'Ответь командой <code>/voteban</code> на сообщение спамера.', 12);
+    await sendTempMessage(chatId, 'Reply with <code>/voteban</code> to a spammer\'s message.', 12);
     return;
   }
 
@@ -762,8 +762,8 @@ async function handleVotebanCommand(msg) {
     try {
       await api.banChatMember({ chat_id: chatId, user_id: targetUser.id });
     } catch (_) {}
-    await logModAction(chatId, targetUser.id, 'ban', '/spam от админа', msg.from?.id || 0);
-    await sendTempMessage(chatId, `🔨 ${formatUser(targetUser)} забанен как спамер.`, 20);
+    await logModAction(chatId, targetUser.id, 'ban', '/spam by admin', msg.from?.id || 0);
+    await sendTempMessage(chatId, `🔨 ${formatUser(targetUser)} banned as a spammer.`, 20);
     return;
   }
 
@@ -788,10 +788,10 @@ async function handleVotebanCommand(msg) {
   if (!vbId) return;
 
   const pollText =
-    `⚖️ <b>Голосование за бан спамера</b>\n` +
-    `Подозреваемый: ${formatUser(targetUser)}\n` +
-    `Нужно голосов «За бан»: <b>1 / ${threshold}</b>\n` +
-    `⏳ Идёт 5 минут (админ может закрыть сразу).`;
+    `⚖️ <b>Community Voteban</b>\n` +
+    `Suspect: ${formatUser(targetUser)}\n` +
+    `Votes to ban: <b>1 / ${threshold}</b>\n` +
+    `⏳ Open for 5 minutes (admins can close immediately).`;
 
   const sent = await api.sendMessage({
     chat_id: chatId,
@@ -800,12 +800,12 @@ async function handleVotebanCommand(msg) {
     reply_markup: {
       inline_keyboard: [
         [
-          { text: `🚫 За бан (1/${threshold})`, callback_data: `vb:ban:${vbId}` },
-          { text: `✅ Не спам (0)`, callback_data: `vb:keep:${vbId}` },
+          { text: `🚫 Ban (1/${threshold})`, callback_data: `vb:ban:${vbId}` },
+          { text: `✅ Not spam (0)`, callback_data: `vb:keep:${vbId}` },
         ],
         [
-          { text: `⚡ Админ: бан`, callback_data: `vb:aban:${vbId}` },
-          { text: `❌ Админ: отмена`, callback_data: `vb:acancel:${vbId}` },
+          { text: `⚡ Admin: Ban`, callback_data: `vb:aban:${vbId}` },
+          { text: `❌ Admin: Cancel`, callback_data: `vb:acancel:${vbId}` },
         ],
       ],
     },
@@ -828,7 +828,7 @@ export async function handleVotebanCallback(cb, action, rawId) {
   const vbId = Number(rawId);
   const row = await db.select().from(votebans).where(eq(votebans.id, vbId)).get();
   if (!row || row.status !== 'open') {
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'Голосование уже закрыто.' });
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'This vote is already closed.' });
     return;
   }
 
@@ -840,7 +840,7 @@ export async function handleVotebanCallback(cb, action, rawId) {
     if (!isAdmin) {
       await api.answerCallbackQuery({
         callback_query_id: cb.id,
-        text: '⛔ Эта кнопка только для админов.',
+        text: '⛔ Admins only.',
         show_alert: true,
       });
       return;
@@ -852,15 +852,15 @@ export async function handleVotebanCallback(cb, action, rawId) {
       try {
         await api.banChatMember({ chat_id: chatId, user_id: row.targetUserId });
       } catch (_) {}
-      await logModAction(chatId, row.targetUserId, 'voteban', 'подтверждено админом', userId);
-      await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🔨 Забанен.' });
+      await logModAction(chatId, row.targetUserId, 'voteban', 'confirmed by admin', userId);
+      await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🔨 Banned.' });
       await safeDeleteMessage(chatId, row.pollMessageId);
-      await sendTempMessage(chatId, `🔨 Спамер (<code>${row.targetUserId}</code>) забанен решением админа.`, 20);
+      await sendTempMessage(chatId, `🔨 Spammer (<code>${row.targetUserId}</code>) banned by admin.`, 20);
       return;
     }
 
     await db.update(votebans).set({ status: 'cancelled' }).where(eq(votebans.id, vbId)).run();
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '❌ Голосование отменено.' });
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '❌ Vote cancelled.' });
     await safeDeleteMessage(chatId, row.pollMessageId);
     return;
   }
@@ -868,7 +868,7 @@ export async function handleVotebanCallback(cb, action, rawId) {
   if (userId === row.targetUserId) {
     await api.answerCallbackQuery({
       callback_query_id: cb.id,
-      text: 'За себя голосовать нельзя 🙂',
+      text: 'You cannot vote for yourself 🙂',
       show_alert: true,
     });
     return;
@@ -898,12 +898,12 @@ export async function handleVotebanCallback(cb, action, rawId) {
     try {
       await api.banChatMember({ chat_id: chatId, user_id: row.targetUserId });
     } catch (_) {}
-    await logModAction(chatId, row.targetUserId, 'voteban', `голосов ${voters.length}/${threshold}`);
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🔨 Лимит голосов достигнут — бан!' });
+    await logModAction(chatId, row.targetUserId, 'voteban', `votes ${voters.length}/${threshold}`);
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🔨 Threshold reached — banned!' });
     await safeDeleteMessage(chatId, row.pollMessageId);
     await sendTempMessage(
       chatId,
-      `🔨 Пользователь (<code>${row.targetUserId}</code>) забанен голосованием чата (${voters.length}/${threshold}).`,
+      `🔨 User (<code>${row.targetUserId}</code>) banned by community vote (${voters.length}/${threshold}).`,
       25
     );
     return;
@@ -915,7 +915,7 @@ export async function handleVotebanCallback(cb, action, rawId) {
     .where(eq(votebans.id, vbId))
     .run();
 
-  await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'Голос учтён!' });
+  await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'Vote recorded!' });
 
   try {
     await api.editMessageReplyMarkup({
@@ -924,12 +924,12 @@ export async function handleVotebanCallback(cb, action, rawId) {
       reply_markup: {
         inline_keyboard: [
           [
-            { text: `🚫 За бан (${voters.length}/${threshold})`, callback_data: `vb:ban:${vbId}` },
-            { text: `✅ Не спам (${keepVoters.length})`, callback_data: `vb:keep:${vbId}` },
+            { text: `🚫 Ban (${voters.length}/${threshold})`, callback_data: `vb:ban:${vbId}` },
+            { text: `✅ Not spam (${keepVoters.length})`, callback_data: `vb:keep:${vbId}` },
           ],
           [
-            { text: `⚡ Админ: бан`, callback_data: `vb:aban:${vbId}` },
-            { text: `❌ Админ: отмена`, callback_data: `vb:acancel:${vbId}` },
+            { text: `⚡ Admin: Ban`, callback_data: `vb:aban:${vbId}` },
+            { text: `❌ Admin: Cancel`, callback_data: `vb:acancel:${vbId}` },
           ],
         ],
       },

@@ -28,7 +28,7 @@ export default async function (input, ctx) {
 
   const chatId = await getPrimaryGroupId();
   if (!(await isChatAdmin(chatId, user.id))) {
-    throw new EndpointError('Только для администраторов.', { code: 'FORBIDDEN' });
+    throw new EndpointError('Admin access required.', { code: 'FORBIDDEN' });
   }
 
   const body = input || {};
@@ -81,7 +81,6 @@ export default async function (input, ctx) {
       : nowSec() + Math.min(86400, Math.round(body.raidMinutes * 60));
   }
 
-  // AI settings
   const cur = await getChatSettings(chatId);
   if (typeof body.aiProvider === 'string' && ['kilo', 'openrouter', 'gemini', 'openai'].includes(body.aiProvider)) {
     patch.aiProvider = body.aiProvider;
@@ -103,7 +102,7 @@ export default async function (input, ctx) {
   if (patch.aiSpamEnabled === true && providerNeedsKey(effectiveProvider)) {
     const hasKey = Boolean(await getAiKey(chatId));
     if (!hasKey) {
-      throw new EndpointError('Сначала сохрани API-ключ или выбери Kilo Gateway ($0 без ключа).', { code: 'NO_AI_KEY' });
+      throw new EndpointError('Save an API key first or select keyless Kilo Gateway ($0).', { code: 'NO_AI_KEY' });
     }
   }
 

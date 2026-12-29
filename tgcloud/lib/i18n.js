@@ -1,9 +1,8 @@
 const RU_LANGS = new Set(['ru', 'uk', 'be', 'kk', 'ky', 'uz', 'tg', 'az', 'hy', 'ka']);
 
 export function detectLang(user, text = '', autoLangEnabled = true) {
-  if (!autoLangEnabled) return 'ru';
+  if (!autoLangEnabled) return 'en';
 
-  // If message has text, inspect script first (handles RU users writing EN or EN users in RU chat)
   const clean = String(text || '').trim();
   if (clean.length >= 4) {
     const cyr = (clean.match(/[а-яё]/gi) || []).length;
@@ -13,7 +12,7 @@ export function detectLang(user, text = '', autoLangEnabled = true) {
   }
 
   const code = String(user?.language_code || '').toLowerCase().split('-')[0];
-  if (!code) return 'ru';
+  if (!code) return 'en';
   return RU_LANGS.has(code) ? 'ru' : 'en';
 }
 

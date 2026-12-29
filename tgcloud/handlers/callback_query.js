@@ -35,7 +35,7 @@ export default async function (cb) {
   } catch (e) {
     console.error('callback_query error', e);
     try {
-      await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'Произошла ошибка.' });
+      await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'An error occurred.' });
     } catch (_) {}
   }
 }

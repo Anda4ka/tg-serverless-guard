@@ -21,7 +21,7 @@ export default async function (input, ctx) {
 
   const chatId = await getPrimaryGroupId();
   if (!(await isChatAdmin(chatId, user.id))) {
-    throw new EndpointError('Только для администраторов.', { code: 'FORBIDDEN' });
+    throw new EndpointError('Admin access required.', { code: 'FORBIDDEN' });
   }
 
   const { kind, op } = input || {};
@@ -29,7 +29,7 @@ export default async function (input, ctx) {
 
   if (kind === 'word') {
     const val = String(input.value || '').trim();
-    if (!val) throw new EndpointError('Пустое слово.', { code: 'INVALID' });
+    if (!val) throw new EndpointError('Empty phrase.', { code: 'INVALID' });
     let list = [...(s.stopWords || [])];
     if (op === 'add') {
       if (!list.some((w) => w.toLowerCase() === val.toLowerCase())) list.push(val);
@@ -43,7 +43,7 @@ export default async function (input, ctx) {
   if (kind === 'allowDomain' || kind === 'blockDomain') {
     const d = cleanDomain(input.value);
     if (!d || !d.includes('.')) {
-      throw new EndpointError('Укажи корректный домен, например example.com', { code: 'INVALID' });
+      throw new EndpointError('Enter a valid domain, e.g. example.com', { code: 'INVALID' });
     }
     let allow = [...(s.allowedDomainsExtra || [])];
     let block = [...(s.blockedDomainsExtra || [])];
@@ -80,7 +80,7 @@ export default async function (input, ctx) {
       const ru = String(input.replyRu || '').trim();
       const en = String(input.replyEn || '').trim();
       if (!kw || !ru) {
-        throw new EndpointError('Укажи ключевое слово и ответ (RU).', { code: 'INVALID' });
+        throw new EndpointError('Enter a keyword and reply text.', { code: 'INVALID' });
       }
       await addTrigger(chatId, kw, ru, en);
     } else if (op === 'remove') {
@@ -91,5 +91,5 @@ export default async function (input, ctx) {
     return { triggers: await listTriggers(chatId) };
   }
 
-  throw new EndpointError('Неизвестная операция.', { code: 'BAD_REQUEST' });
+  throw new EndpointError('Unknown operation.', { code: 'BAD_REQUEST' });
 }

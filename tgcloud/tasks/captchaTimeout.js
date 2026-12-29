@@ -9,10 +9,10 @@ export default async function (input) {
   if (!token) return;
 
   const row = await db.select().from(captchas).where(eq(captchas.token, token)).get();
-  if (!row) return; // Already passed or rejected
+  if (!row) return;
 
   await db.delete(captchas).where(eq(captchas.id, row.id)).run();
-  await logModAction(row.chatId, row.userId, 'captcha_fail', 'таймаут капчи');
+  await logModAction(row.chatId, row.userId, 'captcha_fail', 'CAPTCHA timeout');
 
   if (row.kind === 'join_request') {
     try {
@@ -23,14 +23,13 @@ export default async function (input) {
         await api.editMessageText({
           chat_id: row.dmChatId,
           message_id: row.messageId,
-          text: '⏳ Время проверки вышло. Подай заявку в чат ещё раз.',
+          text: '⏳ Verification timed out. Please request to join again.',
         });
       } catch (_) {}
     }
     return;
   }
 
-  // Group member captcha timeout -> clean message and soft-kick (60s ban)
   if (row.messageId) {
     await safeDeleteMessage(row.chatId, row.messageId);
   }

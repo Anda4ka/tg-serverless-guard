@@ -7,6 +7,7 @@ import { getChatSettings } from '../lib/settings.js';
 export default async function (input) {
   const force = Boolean(input?.force);
   const chatId = await getPrimaryGroupId();
+  if (!chatId) return;
   const settings = await getChatSettings(chatId);
 
   if (!force && !settings.dailyDigestEnabled) return;
@@ -27,7 +28,6 @@ export default async function (input) {
     total += cnt;
   }
 
-  // Stay quiet if nothing happened in the last 24h (unless forced)
   if (!force && total === 0) return;
 
   const bans = (stats.ban || 0) + (stats.cas_ban || 0) + (stats.voteban || 0) + (stats.ban_spam || 0);
@@ -44,12 +44,12 @@ export default async function (input) {
   } catch (_) {}
 
   const text =
-    `📊 <b>Дневная сводка защиты (24ч)</b>\n` +
-    `💬 Чат: <b>${chatTitle}</b>\n\n` +
-    `• Баны (всего): <b>${bans}</b> (CAS/LoLs: ${stats.cas_ban || 0}, спам/ИИ: ${stats.ban_spam || 0})\n` +
-    `• Удалено нарушений: <b>${dels}</b>\n` +
-    `• Мутов: <b>${mutes}</b> | Варнов: <b>${warns}</b>\n` +
-    `• Капча: <b>${capPass}</b> ✅ / <b>${capFail}</b> ❌`;
+    `📊 <b>Daily Moderation Summary (24h)</b>\n` +
+    `💬 Chat: <b>${chatTitle}</b>\n\n` +
+    `• Bans (total): <b>${bans}</b> (CAS/LoLs: ${stats.cas_ban || 0}, spam/AI: ${stats.ban_spam || 0})\n` +
+    `• Deleted violations: <b>${dels}</b>\n` +
+    `• Mutes: <b>${mutes}</b> | Warns: <b>${warns}</b>\n` +
+    `• CAPTCHA: <b>${capPass}</b> ✅ / <b>${capFail}</b> ❌`;
 
   for (const ownerId of OWNER_IDS) {
     try {
@@ -58,7 +58,7 @@ export default async function (input) {
         text,
         parse_mode: 'HTML',
         ...(MINI_APP_URL
-          ? { reply_markup: { inline_keyboard: [[{ text: '📱 Открыть Админку', web_app: { url: MINI_APP_URL } }]] } }
+          ? { reply_markup: { inline_keyboard: [[{ text: '📱 Open Admin Dashboard', web_app: { url: MINI_APP_URL } }]] } }
           : {}),
       });
     } catch (e) {

@@ -82,7 +82,7 @@ export async function handleNewMember(chatId, user, addedByAdmin = false) {
     try {
       await api.banChatMember({ chat_id: chatId, user_id: user.id, until_date: nowSec() + 120 });
     } catch (_) {}
-    await logModAction(chatId, user.id, 'kick', 'анти-рейд: вход закрыт');
+    await logModAction(chatId, user.id, 'kick', 'anti-raid: joins locked');
     return;
   }
 
@@ -95,11 +95,11 @@ export async function handleNewMember(chatId, user, addedByAdmin = false) {
       } catch (e) {
         console.warn('banChatMember CAS failed', e?.message);
       }
-      await logModAction(chatId, user.id, 'cas_ban', `Спамер в базе ${check.source}`);
+      await logModAction(chatId, user.id, 'cas_ban', `Listed in ${check.source} banlist`);
       await notifyOwner(chatId, {
-        title: `🛡️ <b>Автобан на входе (${check.source})</b>`,
+        title: `🛡️ <b>Auto-ban on join (${check.source})</b>`,
         user,
-        reason: `Спамер в базе ${check.source}`,
+        reason: `Listed in ${check.source} spam database`,
         mode: 'banned',
       });
       return;
@@ -204,7 +204,7 @@ export async function handleJoinRequest(req) {
     try {
       await api.declineChatJoinRequest({ chat_id: chatId, user_id: user.id });
     } catch (_) {}
-    await logModAction(chatId, user.id, 'kick', 'анти-рейд: заявка отклонена');
+    await logModAction(chatId, user.id, 'kick', 'anti-raid: join request declined');
     return;
   }
 
@@ -217,11 +217,11 @@ export async function handleJoinRequest(req) {
       try {
         await api.banChatMember({ chat_id: chatId, user_id: user.id });
       } catch (_) {}
-      await logModAction(chatId, user.id, 'cas_ban', `Заявка отклонена (${check.source})`);
+      await logModAction(chatId, user.id, 'cas_ban', `Join request declined (${check.source})`);
       await notifyOwner(chatId, {
-        title: `🛡️ <b>Заявка отклонена + бан (${check.source})</b>`,
+        title: `🛡️ <b>Join request declined + banned (${check.source})</b>`,
         user,
-        reason: `Спамер в базе ${check.source}`,
+        reason: `Listed in ${check.source} spam database`,
         mode: 'banned',
       });
       return;
@@ -371,7 +371,7 @@ export async function handleCaptchaCallback(cb, token, chosenIdx) {
   }
 
   await db.delete(captchas).where(eq(captchas.id, row.id)).run();
-  await logModAction(row.chatId, row.userId, 'captcha_fail', 'неверный ответ x2');
+  await logModAction(row.chatId, row.userId, 'captcha_fail', 'wrong answer x2');
 
   await api.answerCallbackQuery({
     callback_query_id: cb.id,

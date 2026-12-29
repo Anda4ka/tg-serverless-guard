@@ -54,71 +54,71 @@ export async function buildSettingsView(chatId) {
   } catch (_) {}
 
   const raidBanner = raidLeftMin > 0
-    ? `\n🚨 <b>АНТИ-РЕЙД АКТИВЕН</b> (осталось ~${raidLeftMin} мин.)\n`
+    ? `\n🚨 <b>ANTI-RAID ACTIVE</b> (~${raidLeftMin}m remaining)\n`
     : '';
 
   const aiLabel = !providerNeedsKey(s.aiProvider)
-    ? `Kilo $0 (${s.aiSpamEnabled ? 'вкл' : 'выкл'})`
-    : (hasAiKey ? `${s.aiProvider} (${s.aiSpamEnabled ? 'вкл' : 'выкл'})` : 'нет ключа');
+    ? `Kilo $0 (${s.aiSpamEnabled ? 'on' : 'off'})`
+    : (hasAiKey ? `${s.aiProvider} (${s.aiSpamEnabled ? 'on' : 'off'})` : 'no key');
 
   const text =
-    `⚙️ <b>Настройки защиты чата</b>\n` +
-    `💬 Чат: <b>${chatTitle}</b> (<code>${chatId}</code>)` +
+    `⚙️ <b>Chat Protection Settings</b>\n` +
+    `💬 Chat: <b>${chatTitle}</b> (<code>${chatId}</code>)` +
     raidBanner +
-    `\n📊 <b>За последние 7 дней:</b>\n` +
-    `• Баны / CAS / спам: <b>${bans}</b>\n` +
-    `• Удалено нарушений: <b>${dels}</b>\n` +
-    `• Капча: <b>${capPass}</b> ✅ / <b>${capFail}</b> ❌\n` +
-    `• Стоп-слов: <b>${wordsCount}</b> | ИИ: <b>${aiLabel}</b>\n\n` +
-    `Открой <b>Mini App Админку</b> ниже или переключай параметры кнопками:`;
+    `\n📊 <b>Last 7 days:</b>\n` +
+    `• Bans / CAS / spam: <b>${bans}</b>\n` +
+    `• Deleted violations: <b>${dels}</b>\n` +
+    `• CAPTCHA: <b>${capPass}</b> ✅ / <b>${capFail}</b> ❌\n` +
+    `• Stop-words: <b>${wordsCount}</b> | AI: <b>${aiLabel}</b>\n\n` +
+    `Open the <b>Mini App Dashboard</b> below or toggle rules directly:`;
 
   const kb = [
-    ...(MINI_APP_URL ? [[{ text: '📱 Открыть Админку (Mini App)', web_app: { url: MINI_APP_URL } }]] : []),
+    ...(MINI_APP_URL ? [[{ text: '📱 Open Admin Dashboard (Mini App)', web_app: { url: MINI_APP_URL } }]] : []),
     [
       {
-        text: raidLeftMin > 0 ? `🟢 Выкл. Анти-рейд (${raidLeftMin}м)` : '🚨 Вкл. Анти-рейд (30м)',
+        text: raidLeftMin > 0 ? `🟢 Stop Anti-Raid (${raidLeftMin}m)` : '🚨 Anti-Raid (30m)',
         callback_data: `st:rad:${chatId}`,
       },
-      { text: `${onOff(s.dmLogsEnabled)} Логи в ЛС`, callback_data: `st:log:${chatId}` },
+      { text: `${onOff(s.dmLogsEnabled)} DM Logs`, callback_data: `st:log:${chatId}` },
     ],
     [
-      { text: `${onOff(s.captchaEnabled)} Капча`, callback_data: `st:cap:${chatId}` },
-      { text: `⏳ Таймаут: ${s.captchaTimeoutSec}с`, callback_data: `st:cto:${chatId}` },
+      { text: `${onOff(s.captchaEnabled)} CAPTCHA`, callback_data: `st:cap:${chatId}` },
+      { text: `⏳ Timeout: ${s.captchaTimeoutSec}s`, callback_data: `st:cto:${chatId}` },
     ],
     [
       { text: `${onOff(s.casEnabled)} CAS + LoLs`, callback_data: `st:cas:${chatId}` },
-      { text: `${onOff(s.profileCheckEnabled)} Проверка био`, callback_data: `st:bio:${chatId}` },
+      { text: `${onOff(s.profileCheckEnabled)} Bio Check`, callback_data: `st:bio:${chatId}` },
     ],
     [
-      { text: `${onOff(s.blockLinksNewbies)} Ссылки новичкам`, callback_data: `st:lnk:${chatId}` },
-      { text: `${onOff(s.mediaQuarantineNewbies)} Медиа новичкам`, callback_data: `st:med:${chatId}` },
+      { text: `${onOff(s.blockLinksNewbies)} Newbie Links`, callback_data: `st:lnk:${chatId}` },
+      { text: `${onOff(s.mediaQuarantineNewbies)} Newbie Media`, callback_data: `st:med:${chatId}` },
     ],
     [
-      { text: `${onOff(s.blockForwardsNewbies)} Пересылки`, callback_data: `st:fwd:${chatId}` },
-      { text: `${onOff(s.blockChannels)} Чужие каналы`, callback_data: `st:chn:${chatId}` },
+      { text: `${onOff(s.blockForwardsNewbies)} Forwards`, callback_data: `st:fwd:${chatId}` },
+      { text: `${onOff(s.blockChannels)} Foreign Channels`, callback_data: `st:chn:${chatId}` },
     ],
     [
-      { text: `${onOff(s.antifloodEnabled)} Антифлуд`, callback_data: `st:fld:${chatId}` },
-      { text: `${onOff(s.deleteService)} Чистить вход/выход`, callback_data: `st:srv:${chatId}` },
+      { text: `${onOff(s.antifloodEnabled)} Anti-Flood`, callback_data: `st:fld:${chatId}` },
+      { text: `${onOff(s.deleteService)} Clean Join/Leave`, callback_data: `st:srv:${chatId}` },
     ],
     [
-      { text: `${onOff(s.autoLangEnabled)} Авто-язык RU/EN`, callback_data: `st:lng:${chatId}` },
-      { text: `${onOff(s.aiSpamEnabled)} ИИ-фильтр`, callback_data: `st:ais:${chatId}` },
+      { text: `${onOff(s.autoLangEnabled)} Auto-Lang EN/RU`, callback_data: `st:lng:${chatId}` },
+      { text: `${onOff(s.aiSpamEnabled)} AI Filter`, callback_data: `st:ais:${chatId}` },
     ],
     [
-      { text: `${onOff(s.subNudgeEnabled)} Просить подписку`, callback_data: `st:sub:${chatId}` },
-      { text: `${onOff(s.dailyDigestEnabled)} Сводка 21:00`, callback_data: `st:dig:${chatId}` },
+      { text: `${onOff(s.subNudgeEnabled)} Sub Nudge`, callback_data: `st:sub:${chatId}` },
+      { text: `${onOff(s.dailyDigestEnabled)} Daily Digest`, callback_data: `st:dig:${chatId}` },
     ],
     [
       { text: `${onOff(s.votebanEnabled)} /voteban (${s.votebanThreshold})`, callback_data: `st:vtb:${chatId}` },
-      { text: `🤝 Доверие: ${s.trustMessages}`, callback_data: `st:trs:${chatId}` },
+      { text: `🤝 Trust: ${s.trustMessages} msgs`, callback_data: `st:trs:${chatId}` },
     ],
     [
-      { text: `⚠️ Варнов: ${s.maxWarns}`, callback_data: `st:wrn:${chatId}` },
-      { text: '🛡️ Рекоменд. защита', callback_data: `st:rec:${chatId}` },
+      { text: `⚠️ Max Warns: ${s.maxWarns}`, callback_data: `st:wrn:${chatId}` },
+      { text: '🛡️ Recommended', callback_data: `st:rec:${chatId}` },
     ],
     [
-      { text: '🔄 Обновить', callback_data: `st:ref:${chatId}` },
+      { text: '🔄 Refresh', callback_data: `st:ref:${chatId}` },
     ],
   ];
 
@@ -128,7 +128,7 @@ export async function buildSettingsView(chatId) {
 export async function handleSettingsCallback(cb, action, rawChatId) {
   const chatId = Number(rawChatId);
   if (!chatId || Number.isNaN(chatId)) {
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'Некорректный чат.' });
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: 'Invalid chat.' });
     return;
   }
 
@@ -136,54 +136,54 @@ export async function handleSettingsCallback(cb, action, rawChatId) {
   if (!admin) {
     await api.answerCallbackQuery({
       callback_query_id: cb.id,
-      text: '⛔ Только администраторы чата могут менять настройки.',
+      text: '⛔ Only chat administrators can change settings.',
       show_alert: true,
     });
     return;
   }
 
   const s = await getChatSettings(chatId);
-  let toast = 'Обновлено';
+  let toast = 'Updated';
 
   if (action === 'rad') {
     const active = s.raidModeUntil > nowSec();
     if (active) {
       await updateChatSettings(chatId, { raidModeUntil: 0 });
-      toast = '🟢 Анти-рейд выключен';
+      toast = '🟢 Anti-raid disabled';
     } else {
       await updateChatSettings(chatId, { raidModeUntil: nowSec() + 1800 });
-      toast = '🚨 Анти-рейд включён на 30 минут!';
+      toast = '🚨 Anti-raid enabled for 30 minutes!';
     }
   } else if (action === 'ais') {
     const hasKey = Boolean(await getAiKey(chatId));
     if (!s.aiSpamEnabled && providerNeedsKey(s.aiProvider) && !hasKey) {
       await api.answerCallbackQuery({
         callback_query_id: cb.id,
-        text: 'Сначала задай API-ключ в Mini App (вкладка ИИ) или переключись на Kilo ($0 без ключа)',
+        text: 'Add an API key in Mini App (AI tab) or switch to keyless Kilo Gateway ($0).',
         show_alert: true,
       });
       return;
     }
     const next = !s.aiSpamEnabled;
     await updateChatSettings(chatId, { aiSpamEnabled: next });
-    toast = next ? '🤖 ИИ-фильтр включён' : '❌ ИИ-фильтр выключен';
+    toast = next ? '🤖 AI filter enabled' : '❌ AI filter disabled';
   } else if (TOGGLE_MAP[action]) {
     const field = TOGGLE_MAP[action];
     const next = !s[field];
     await updateChatSettings(chatId, { [field]: next });
-    toast = next ? '✅ Включено' : '❌ Выключено';
+    toast = next ? '✅ Enabled' : '❌ Disabled';
   } else if (action === 'cto') {
     const next = cycleValue(TIMEOUT_CYCLE, s.captchaTimeoutSec);
     await updateChatSettings(chatId, { captchaTimeoutSec: next });
-    toast = `⏳ Таймаут капчи: ${next} сек.`;
+    toast = `⏳ CAPTCHA timeout: ${next}s`;
   } else if (action === 'trs') {
     const next = cycleValue(TRUST_CYCLE, s.trustMessages);
     await updateChatSettings(chatId, { trustMessages: next });
-    toast = `🤝 Порог доверия: ${next} сообщ.`;
+    toast = `🤝 Trust threshold: ${next} msgs`;
   } else if (action === 'wrn') {
     const next = cycleValue(WARNS_CYCLE, s.maxWarns);
     await updateChatSettings(chatId, { maxWarns: next });
-    toast = `⚠️ Лимит варнов: ${next}`;
+    toast = `⚠️ Max warns: ${next}`;
   } else if (action === 'rec') {
     await updateChatSettings(chatId, {
       ...DEFAULT_SETTINGS,
@@ -197,7 +197,7 @@ export async function handleSettingsCallback(cb, action, rawChatId) {
       aiModel: s.aiModel,
       raidModeUntil: 0,
     });
-    toast = '🛡️ Применена рекомендуемая защита';
+    toast = '🛡️ Recommended protection applied';
   }
 
   await api.answerCallbackQuery({ callback_query_id: cb.id, text: toast });

@@ -258,13 +258,13 @@ export function isSuspiciousDisplayName(user, settings = null) {
     for (const w of settings.stopWords) {
       const nw = normalizeText(w);
       if (nw && norm.includes(nw)) {
-        return { suspicious: true, reason: `спам-имя («${fullName.slice(0, 40)}»)` };
+        return { suspicious: true, reason: `spam display name ("${fullName.slice(0, 40)}")` };
       }
     }
   }
   for (const re of DISPLAY_NAME_SPAM_PATTERNS) {
     if (re.test(fullName)) {
-      return { suspicious: true, reason: `спам-имя («${fullName.slice(0, 40)}»)` };
+      return { suspicious: true, reason: `spam display name ("${fullName.slice(0, 40)}")` };
     }
   }
   return { suspicious: false };
@@ -294,7 +294,7 @@ export function inspectMessage(msg, settings, member) {
       violation: true,
       action: 'ban_channel',
       reasonKey: 'channel',
-      reason: 'сообщение от имени чужого канала',
+      reason: 'message sent on behalf of another channel',
     };
   }
 
@@ -311,7 +311,7 @@ export function inspectMessage(msg, settings, member) {
           action: 'delete_warn',
           reasonKey: 'stopWord',
           stopWord: w,
-          reason: `стоп-слово «${w}»`,
+          reason: `stop-word "${w}"`,
         };
       }
     }
@@ -321,7 +321,7 @@ export function inspectMessage(msg, settings, member) {
 
   // 3. Untrusted newcomer checks
   if (!isTrusted) {
-    // Display name spam check (e.g. "🔥 СЛИВ В БИО" commenting "Топ!")
+    // Display name spam check (e.g. "🔥 LINK IN BIO" commenting "Nice!")
     const nameCheck = isSuspiciousDisplayName(msg.from, settings);
     if (nameCheck.suspicious) {
       return {
@@ -338,7 +338,7 @@ export function inspectMessage(msg, settings, member) {
         violation: true,
         action: 'delete_hint',
         reasonKey: 'externalReply',
-        reason: 'цитаты из чужих каналов запрещены для новых участников',
+        reason: 'quotes from external channels are not allowed for new members',
       };
     }
 
@@ -348,7 +348,7 @@ export function inspectMessage(msg, settings, member) {
         violation: true,
         action: 'delete_hint',
         reasonKey: 'inlineBot',
-        reason: 'инлайн-боты и кнопки запрещены для новых участников',
+        reason: 'inline bots and promo buttons are not allowed for new members',
       };
     }
 
@@ -357,7 +357,7 @@ export function inspectMessage(msg, settings, member) {
         violation: true,
         action: 'delete_hint',
         reasonKey: 'forwards',
-        reason: 'пересылки запрещены для новых участников',
+        reason: 'forwards are not allowed for new members',
       };
     }
 
@@ -366,7 +366,7 @@ export function inspectMessage(msg, settings, member) {
         violation: true,
         action: 'delete_hint',
         reasonKey: 'media',
-        reason: 'медиа, стикеры, опросы и сторис запрещены для новых участников',
+        reason: 'media, stickers, polls, and stories are restricted for new members',
       };
     }
 
@@ -375,7 +375,7 @@ export function inspectMessage(msg, settings, member) {
         violation: true,
         action: 'delete_hint',
         reasonKey: 'links',
-        reason: 'сторонние ссылки запрещены для новых участников',
+        reason: 'external links are not allowed for new members',
       };
     }
 
@@ -384,7 +384,7 @@ export function inspectMessage(msg, settings, member) {
         violation: true,
         action: 'ban_spam',
         reasonKey: 'spam',
-        reason: 'обнаружен спам-шаблон',
+        reason: 'spam pattern detected',
       };
     }
   }

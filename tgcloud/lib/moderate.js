@@ -81,7 +81,7 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
   // 0. Anti-Raid mode: silently remove untrusted messages & tell only that user
   if (settings.raidModeUntil > nowSec() && !member.trusted) {
     await safeDeleteMessage(chatId, msg.message_id);
-    await logModAction(chatId, userId, 'delete', 'анти-рейд режим');
+    await logModAction(chatId, userId, 'delete', 'anti-raid mode');
     await sendPrivateInChat(chatId, userId, t.raidBlocked(formatUser(msg.from)), 12);
     return;
   }
@@ -110,12 +110,12 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
           },
         });
       } catch (_) {}
-      await logModAction(chatId, userId, 'mute', 'антифлуд (10 мин)');
+      await logModAction(chatId, userId, 'mute', 'antiflood (10m)');
       await sendPrivateInChat(chatId, userId, t.floodMuted(formatUser(msg.from)), 20);
       await notifyOwner(chatId, {
-        title: '🌊 <b>Мут за флуд (10 мин)</b>',
+        title: '🌊 <b>Muted for flooding (10m)</b>',
         user: msg.from,
-        reason: 'антифлуд (>5 сообщ. / 10с)',
+        reason: 'antiflood (>5 msgs / 10s)',
         snippet: rawText,
         mode: 'deleted',
       });
@@ -131,11 +131,11 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
       try {
         await api.banChatMember({ chat_id: chatId, user_id: userId });
       } catch (_) {}
-      await logModAction(chatId, userId, 'cas_ban', `Спамер в базе ${ext.source}`);
+      await logModAction(chatId, userId, 'cas_ban', `Listed in ${ext.source} banlist`);
       await notifyOwner(chatId, {
-        title: `🛡️ <b>Автобан по базе ${ext.source}</b>`,
+        title: `🛡️ <b>Auto-ban via ${ext.source}</b>`,
         user: msg.from,
-        reason: `Спамер в базе ${ext.source}`,
+        reason: `Listed in ${ext.source} spam database`,
         snippet: rawText,
         mode: 'banned',
       });
@@ -154,19 +154,19 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
         } catch (_) {}
         await logModAction(chatId, userId, 'ban_spam', prof.reason);
         await notifyOwner(chatId, {
-          title: '🕵️ <b>Автобан за спам-профиль / био</b>',
+          title: '🕵️ <b>Auto-ban for spam profile / bio</b>',
           user: msg.from,
           reason: prof.reason,
-          snippet: `Профиль: ${prof.details}${rawText ? ` | Сообщение: ${rawText}` : ''}`,
+          snippet: `Profile: ${prof.details}${rawText ? ` | Message: ${rawText}` : ''}`,
           mode: 'banned',
         });
         return;
       }
       await notifyOwner(chatId, {
-        title: '🕵️ <b>Подозрительный профиль новичка</b>',
+        title: '🕵️ <b>Suspicious newcomer profile</b>',
         user: msg.from,
         reason: prof.reason,
-        snippet: `Профиль: ${prof.details}${rawText ? ` | Сообщение: ${rawText}` : ''}`,
+        snippet: `Profile: ${prof.details}${rawText ? ` | Message: ${rawText}` : ''}`,
         mode: 'review',
       });
     }
@@ -189,7 +189,7 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
       }
       await logModAction(chatId, msg.sender_chat.id, 'ban', verdict.reason);
       await notifyOwner(chatId, {
-        title: '📢 <b>Забанен чужой канал</b>',
+        title: '📢 <b>Banned foreign channel</b>',
         userId: msg.sender_chat.id,
         reason: `${verdict.reason} (${msg.sender_chat.title || msg.sender_chat.username || msg.sender_chat.id})`,
         snippet: rawText,
@@ -204,7 +204,7 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
       } catch (_) {}
       await logModAction(chatId, userId, 'ban_spam', verdict.reason);
       await notifyOwner(chatId, {
-        title: '🚫 <b>Автобан за спам</b>',
+        title: '🚫 <b>Auto-ban for spam</b>',
         user: msg.from,
         reason: verdict.reason,
         snippet: rawText,
@@ -227,9 +227,9 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
           await api.banChatMember({ chat_id: chatId, user_id: userId });
         } catch (_) {}
         await upsertMember(chatId, userId, { warns: 0, trusted: false });
-        await logModAction(chatId, userId, 'ban', `лимит варнов (${verdict.reason})`);
+        await logModAction(chatId, userId, 'ban', `warn limit (${verdict.reason})`);
         await notifyOwner(chatId, {
-          title: '🔨 <b>Бан по лимиту варнов</b>',
+          title: '🔨 <b>Banned (warn limit reached)</b>',
           user: msg.from,
           reason: `${verdict.reason} (${nextWarns}/${settings.maxWarns})`,
           snippet: rawText,
@@ -243,7 +243,7 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
           20
         );
         await notifyOwner(chatId, {
-          title: `⚠️ <b>Удалено + варн (${nextWarns}/${settings.maxWarns})</b>`,
+          title: `⚠️ <b>Deleted + warn (${nextWarns}/${settings.maxWarns})</b>`,
           user: msg.from,
           reason: verdict.reason,
           snippet: rawText,
@@ -263,10 +263,10 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
       18
     );
     await notifyOwner(chatId, {
-      title: '🧹 <b>Удалено у новичка</b>',
+      title: '🧹 <b>Removed newcomer message</b>',
       user: msg.from,
       reason: verdict.reason,
-      snippet: rawText || '[медиа/пересылка]',
+      snippet: rawText || '[media/forward]',
       mode: 'deleted',
     });
     return;
@@ -286,13 +286,13 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
       try {
         await api.banChatMember({ chat_id: chatId, user_id: userId });
       } catch (_) {}
-      const reasonStr = `ИИ-фильтр (${Math.round(ai.confidence * 100)}%): ${ai.reason}`;
+      const reasonStr = `AI filter (${Math.round(ai.confidence * 100)}%): ${ai.reason}`;
       await logModAction(chatId, userId, 'ban_spam', reasonStr);
       await notifyOwner(chatId, {
-        title: '🤖 <b>Автобан ИИ-фильтром</b>',
+        title: '🤖 <b>Auto-ban by AI filter</b>',
         user: msg.from,
         reason: reasonStr,
-        snippet: rawText || `[имя: ${displayName}]`,
+        snippet: rawText || `[name: ${displayName}]`,
         mode: 'banned',
       });
       return;

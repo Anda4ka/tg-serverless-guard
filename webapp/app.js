@@ -25,12 +25,12 @@ function showToast(msg) {
 function callApi(name, payload = {}) {
   return new Promise((resolve, reject) => {
     if (!tg?.Serverless?.call) {
-      reject(new Error('Открой админку внутри Telegram (через кнопку в твоём боте).'));
+      reject(new Error('Open the admin dashboard inside Telegram via your bot.'));
       return;
     }
     tg.Serverless.call(name, payload, (err, result) => {
       if (err) {
-        reject(new Error(err.message || err.type || 'Ошибка запроса'));
+        reject(new Error(err.message || err.type || 'Request failed'));
       } else {
         resolve(result);
       }
@@ -50,7 +50,7 @@ function fmtTime(unixSec) {
   if (!unixSec) return '';
   const d = new Date(unixSec * 1000);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function renderHeader() {
@@ -72,17 +72,17 @@ function renderHeader() {
   if (left > 0) {
     const mins = Math.ceil(left / 60);
     raidBtn.classList.add('active');
-    raidBtn.textContent = `🚨 Рейд (${mins}м)`;
+    raidBtn.textContent = `🚨 Raid (${mins}m)`;
     raidBanner.classList.remove('hidden');
-    document.getElementById('raidTimer').textContent = `осталось ~${mins} мин.`;
+    document.getElementById('raidTimer').textContent = `~${mins} min left`;
   } else {
     raidBtn.classList.remove('active');
-    raidBtn.textContent = '🚨 Анти-рейд';
+    raidBtn.textContent = '🚨 Anti-Raid';
     raidBanner.classList.add('hidden');
   }
 }
 
-async function patchSettings(patch, toastMsg = 'Сохранено') {
+async function patchSettings(patch, toastMsg = 'Saved') {
   try {
     haptic('light');
     const res = await callApi('updateSettings', patch);
@@ -118,39 +118,39 @@ function renderGuardTab() {
   const s = state.settings;
   return `
     <div class="card">
-      <div class="card-title">Основные модули</div>
-      ${toggleRow('captchaEnabled', 'Эмодзи-капча новичкам', 'На вход и на заявки в чат')}
-      ${toggleRow('casEnabled', 'Базы спамеров CAS + LoLs', 'Мгновенный бан известных ботов')}
-      ${toggleRow('profileCheckEnabled', 'Проверка био и канала профиля', 'Ловит 18+/скам в профиле новичка')}
-      ${toggleRow('dmLogsEnabled', 'Логи и кнопки отката в ЛС', 'Присылает карточку бана с Разбанить/Доверять')}
-      ${toggleRow('dailyDigestEnabled', 'Ежедневная сводка (21:00 МСК)', 'Отчёт за сутки в ЛС, если были события')}
-      ${toggleRow('subNudgeEnabled', 'Мягкая просьба подписаться', 'Тихо (видит только юзер) просит подписаться на канал раз в сутки, без удаления')}
-      ${toggleRow('autoLangEnabled', 'Авто-язык RU / EN', 'Англоязычным — капча и подсказки на EN')}
+      <div class="card-title">Core Protection</div>
+      ${toggleRow('captchaEnabled', 'Newcomer Emoji CAPTCHA', 'On direct joins & join requests')}
+      ${toggleRow('casEnabled', 'CAS + LoLs Banlists', 'Instant ban for known spammers')}
+      ${toggleRow('profileCheckEnabled', 'Bio & Personal Channel Scan', 'Catches 18+/scam funnels in user profiles')}
+      ${toggleRow('dmLogsEnabled', 'Owner DM Logs & Undo', 'Sends ban alerts with 1-tap Unban/Trust buttons')}
+      ${toggleRow('dailyDigestEnabled', 'Daily Digest (18:00 UTC)', '24h summary sent to owner DM when active')}
+      ${toggleRow('subNudgeEnabled', 'Soft Channel Subscribe Nudge', 'Ephemeral 1/day reminder to subscribe (never deletes messages)')}
+      ${toggleRow('autoLangEnabled', 'Auto-Language EN / RU', 'Adapts CAPTCHA & hints to each user')}
     </div>
 
     <div class="card">
-      <div class="card-title">Фильтры контента</div>
-      ${toggleRow('blockLinksNewbies', 'Сторонние ссылки новичкам', `Разрешены @боты и Топ-${state.builtInDomainsCount} сайтов`)}
-      ${toggleRow('mediaQuarantineNewbies', 'Медиа-карантин новичкам', 'Фото, видео, стикеры, гифки, кружочки')}
-      ${toggleRow('blockForwardsNewbies', 'Пересылки новичкам', 'Запрет репостов до доверия')}
-      ${toggleRow('blockChannels', 'Бан чужих каналов', 'Свой привязанный канал не трогает')}
-      ${toggleRow('antifloodEnabled', 'Антифлуд', 'Мут 10 мин. при >5 сообщ. / 10 сек')}
-      ${toggleRow('deleteService', 'Чистить вход/выход', 'Удаляет системные уведомления')}
-      ${toggleRow('votebanEnabled', 'Голосование /voteban', 'Участники могут репортить спамеров')}
+      <div class="card-title">Content Filters</div>
+      ${toggleRow('blockLinksNewbies', 'External Links for Newbies', `Allows @bots & Top-${state.builtInDomainsCount} domains`)}
+      ${toggleRow('mediaQuarantineNewbies', 'Newbie Media Quarantine', 'Blocks photos, videos, stickers, GIFs, polls & stories')}
+      ${toggleRow('blockForwardsNewbies', 'Forwards & External Quotes', 'Blocks forwards & foreign channel quotes until trusted')}
+      ${toggleRow('blockChannels', 'Ban Foreign Channels', 'Your own linked channel is always exempt')}
+      ${toggleRow('antifloodEnabled', 'Anti-Flood', '10m mute on >5 messages in 10 seconds')}
+      ${toggleRow('deleteService', 'Clean Join/Leave Notices', 'Deletes system service messages')}
+      ${toggleRow('votebanEnabled', 'Community /voteban', 'Members can vote to ban spammers')}
     </div>
 
     <div class="card">
-      <div class="card-title">Пороги</div>
+      <div class="card-title">Thresholds</div>
       <div class="row">
-        <div><div class="row-label">⏳ Таймаут капчи (сек)</div></div>
+        <div><div class="row-label">⏳ CAPTCHA Timeout (sec)</div></div>
         <div class="stepper">
           <button data-step="captchaTimeoutSec" data-delta="-30">−</button>
-          <span>${s.captchaTimeoutSec}с</span>
+          <span>${s.captchaTimeoutSec}s</span>
           <button data-step="captchaTimeoutSec" data-delta="30">+</button>
         </div>
       </div>
       <div class="row">
-        <div><div class="row-label">🤝 Сообщений до доверия</div></div>
+        <div><div class="row-label">🤝 Messages to Trust</div></div>
         <div class="stepper">
           <button data-step="trustMessages" data-delta="-1">−</button>
           <span>${s.trustMessages}</span>
@@ -158,7 +158,7 @@ function renderGuardTab() {
         </div>
       </div>
       <div class="row">
-        <div><div class="row-label">⚠️ Варнов до бана</div></div>
+        <div><div class="row-label">⚠️ Warns Before Ban</div></div>
         <div class="stepper">
           <button data-step="maxWarns" data-delta="-1">−</button>
           <span>${s.maxWarns}</span>
@@ -166,7 +166,7 @@ function renderGuardTab() {
         </div>
       </div>
       <div class="row">
-        <div><div class="row-label">⚖️ Голосов для /voteban</div></div>
+        <div><div class="row-label">⚖️ Votes for /voteban</div></div>
         <div class="stepper">
           <button data-step="votebanThreshold" data-delta="-1">−</button>
           <span>${s.votebanThreshold}</span>
@@ -176,18 +176,18 @@ function renderGuardTab() {
     </div>
 
     <div class="card">
-      <div class="card-title">Тексты чата</div>
+      <div class="card-title">Chat Messages</div>
       <div class="field">
-        <label>Приветствие после капчи (пусто = выкл., {user} = имя)</label>
-        <textarea id="welcomeInput" placeholder="Добро пожаловать, {user}!">${esc(s.welcomeText || '')}</textarea>
+        <label>Post-CAPTCHA welcome (empty = off, {user} = mention)</label>
+        <textarea id="welcomeInput" placeholder="Welcome, {user}!">${esc(s.welcomeText || '')}</textarea>
       </div>
       <div class="field">
-        <label>Правила чата (/rules, поддерживается HTML)</label>
+        <label>Chat rules (/rules, HTML supported)</label>
         <textarea id="rulesInput">${esc(s.rulesText || '')}</textarea>
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn full" id="saveTextsBtn">Сохранить тексты</button>
-        <button class="btn secondary" id="resetRecBtn">🛡️ Сброс</button>
+        <button class="btn full" id="saveTextsBtn">Save Texts</button>
+        <button class="btn secondary" id="resetRecBtn">🛡️ Reset</button>
       </div>
     </div>
   `;
@@ -212,30 +212,30 @@ function renderLogsTab() {
         <div>${esc(l.reason || '—')}</div>
         ${l.userId > 0 ? `
           <div class="log-actions">
-            <button class="btn sm secondary" data-mod="unban" data-uid="${l.userId}">↩️ Разбан</button>
-            <button class="btn sm secondary" data-mod="trust" data-uid="${l.userId}">🤝 Доверие</button>
-            <button class="btn sm danger" data-mod="ban" data-uid="${l.userId}">🔨 Бан</button>
+            <button class="btn sm secondary" data-mod="unban" data-uid="${l.userId}">↩️ Unban</button>
+            <button class="btn sm secondary" data-mod="trust" data-uid="${l.userId}">🤝 Trust</button>
+            <button class="btn sm danger" data-mod="ban" data-uid="${l.userId}">🔨 Ban</button>
           </div>
         ` : ''}
       </div>
     `).join('')
-    : '<div class="empty">Логов пока нет — в чате всё спокойно 🌿</div>';
+    : '<div class="empty">No moderation events yet — all quiet 🌿</div>';
 
   return `
     <div class="card">
-      <div class="card-title">Быстрое действие по User ID</div>
+      <div class="card-title">Quick Action by User ID</div>
       <div class="input-row">
-        <input id="quickUid" type="number" placeholder="Числовой user_id" />
+        <input id="quickUid" type="number" placeholder="Numeric user_id" />
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn sm danger" id="qBan">🔨 Бан</button>
-        <button class="btn sm secondary" id="qUnban">↩️ Разбан</button>
-        <button class="btn sm secondary" id="qMute">🔇 Мут 1ч</button>
-        <button class="btn sm secondary" id="qTrust">🤝 Доверие</button>
+        <button class="btn sm danger" id="qBan">🔨 Ban</button>
+        <button class="btn sm secondary" id="qUnban">↩️ Unban</button>
+        <button class="btn sm secondary" id="qMute">🔇 Mute 1h</button>
+        <button class="btn sm secondary" id="qTrust">🤝 Trust</button>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Последние 40 событий</div>
+      <div class="card-title">Recent 40 Events</div>
       ${listHtml}
     </div>
   `;
@@ -248,20 +248,20 @@ function renderFiltersTab() {
 
   return `
     <div class="card">
-      <div class="card-title">Стоп-слова (${words.length})</div>
+      <div class="card-title">Stop-Words (${words.length})</div>
       <div class="input-row">
-        <input id="newWordInput" type="text" placeholder="Новая стоп-фраза..." />
+        <input id="newWordInput" type="text" placeholder="Add blocked phrase..." />
         <button class="btn" id="addWordBtn">+</button>
       </div>
       <div class="chips">
         ${words.map((w) => `
           <span class="chip">${esc(w)} <button data-del-word="${esc(w)}">×</button></span>
-        `).join('') || '<span class="sub">Пусто</span>'}
+        `).join('') || '<span class="sub">Empty</span>'}
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">Свои разрешённые домены (+${state.builtInDomainsCount} встроенных)</div>
+      <div class="card-title">Custom Allowed Domains (+${state.builtInDomainsCount} built-in)</div>
       <div class="input-row">
         <input id="newAllowDom" type="text" placeholder="example.com" />
         <button class="btn" id="addAllowDomBtn">+</button>
@@ -269,20 +269,20 @@ function renderFiltersTab() {
       <div class="chips">
         ${allow.map((d) => `
           <span class="chip allow">${esc(d)} <button data-del-allow="${esc(d)}">×</button></span>
-        `).join('') || '<span class="sub">Нет дополнительных доменов</span>'}
+        `).join('') || '<span class="sub">No extra domains</span>'}
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">Заблокированные домены (перекрывают Топ-${state.builtInDomainsCount})</div>
+      <div class="card-title">Blocked Domains (overrides Top-${state.builtInDomainsCount})</div>
       <div class="input-row">
-        <input id="newBlockDom" type="text" placeholder="badsite.xyz" />
+        <input id="newBlockDom" type="text" placeholder="scamsite.xyz" />
         <button class="btn danger" id="addBlockDomBtn">+</button>
       </div>
       <div class="chips">
         ${block.map((d) => `
           <span class="chip block">${esc(d)} <button data-del-block="${esc(d)}">×</button></span>
-        `).join('') || '<span class="sub">Нет заблокированных вручную</span>'}
+        `).join('') || '<span class="sub">No manually blocked domains</span>'}
       </div>
     </div>
   `;
@@ -292,34 +292,34 @@ function renderTriggersTab() {
   const list = state.triggers || [];
   return `
     <div class="card">
-      <div class="card-title">Добавить FAQ-триггер</div>
+      <div class="card-title">Add FAQ Trigger</div>
       <div class="field">
-        <label>Ключевые слова (через запятую)</label>
-        <input id="trigKw" type="text" placeholder="подписка, как подключить, how to join" />
+        <label>Keywords (comma-separated)</label>
+        <input id="trigKw" type="text" placeholder="pricing, how to join, docs" />
       </div>
       <div class="field">
-        <label>Ответ на русском (HTML ок)</label>
-        <textarea id="trigRu" placeholder="Все подробности и ссылки — в закрепе канала!"></textarea>
+        <label>Default reply (HTML supported)</label>
+        <textarea id="trigRu" placeholder="Check the pinned post in our channel for full details!"></textarea>
       </div>
       <div class="field">
-        <label>Ответ на английском (опционально)</label>
+        <label>English reply (optional override)</label>
         <textarea id="trigEn" placeholder="Check the pinned post in our channel for full details!"></textarea>
       </div>
-      <button class="btn full" id="addTrigBtn">⚡ Добавить триггер</button>
+      <button class="btn full" id="addTrigBtn">⚡ Add Trigger</button>
     </div>
 
     <div class="card">
-      <div class="card-title">Активные триггеры (${list.length})</div>
+      <div class="card-title">Active Triggers (${list.length})</div>
       ${list.length ? list.map((tr) => `
         <div class="log-item">
           <div class="log-top">
             <b>${esc(tr.keyword)}</b>
-            <button class="btn sm danger" data-del-trig="${tr.id}">Удалить</button>
+            <button class="btn sm danger" data-del-trig="${tr.id}">Delete</button>
           </div>
-          <div class="log-meta">RU: ${esc(tr.replyRu)}</div>
+          <div class="log-meta">Default: ${esc(tr.replyRu)}</div>
           ${tr.replyEn ? `<div class="log-meta">EN: ${esc(tr.replyEn)}</div>` : ''}
         </div>
-      `).join('') : '<div class="empty">Триггеров пока нет.</div>'}
+      `).join('') : '<div class="empty">No triggers yet.</div>'}
     </div>
   `;
 }
@@ -329,32 +329,32 @@ function renderAiTab() {
   const isKilo = (s.aiProvider || 'kilo') === 'kilo';
   return `
     <div class="card">
-      <div class="card-title">ИИ-фильтр скрытого спама</div>
+      <div class="card-title">AI Hidden-Spam Classifier</div>
       <p class="row-desc" style="margin-top:0">
-        Проверяет первые сообщения новичков на нативную рекламу, скам и скрытые воронки.
-        По умолчанию работает через <b>Kilo Gateway ($0 без API-ключа)</b> с авто-фолбеком (Solar Mini → Particle-1 → Kilo Auto).
+        Inspects newcomers' first messages &amp; display names for subtle ads, crypto scams, and DM funnels.
+        Defaults to <b>Kilo Gateway ($0 keyless)</b> with automatic fallback (Solar Mini → Particle-1 → Kilo Auto).
       </p>
-      ${toggleRow('aiSpamEnabled', 'Включить ИИ-фильтр', isKilo ? 'Kilo Gateway · $0 без ключа ✅' : (state.hasAiKey ? 'API-ключ сохранён ✅' : 'Добавь API-ключ ниже'))}
+      ${toggleRow('aiSpamEnabled', 'Enable AI Filter', isKilo ? 'Kilo Gateway · $0 keyless ✅' : (state.hasAiKey ? 'API key saved ✅' : 'Add an API key below'))}
       <div class="field" style="margin-top:10px">
-        <label>Провайдер</label>
+        <label>Provider</label>
         <select id="aiProvider">
-          <option value="kilo" ${isKilo ? 'selected' : ''}>Kilo Gateway ($0 без ключа)</option>
-          <option value="openrouter" ${s.aiProvider === 'openrouter' ? 'selected' : ''}>OpenRouter (свой ключ)</option>
-          <option value="gemini" ${s.aiProvider === 'gemini' ? 'selected' : ''}>Google Gemini (свой ключ)</option>
-          <option value="openai" ${s.aiProvider === 'openai' ? 'selected' : ''}>OpenAI (свой ключ)</option>
+          <option value="kilo" ${isKilo ? 'selected' : ''}>Kilo Gateway ($0 keyless)</option>
+          <option value="openrouter" ${s.aiProvider === 'openrouter' ? 'selected' : ''}>OpenRouter (BYOK)</option>
+          <option value="gemini" ${s.aiProvider === 'gemini' ? 'selected' : ''}>Google Gemini (BYOK)</option>
+          <option value="openai" ${s.aiProvider === 'openai' ? 'selected' : ''}>OpenAI (BYOK)</option>
         </select>
       </div>
       <div class="field">
-        <label>Модель</label>
+        <label>Model</label>
         <input id="aiModel" type="text" value="${esc(s.aiModel || 'upstage/solar-mini-4-5-free')}" />
       </div>
       <div class="field">
-        <label>API-ключ (${isKilo ? 'для Kilo не нужен' : (state.hasAiKey ? 'уже задан — оставь пустым' : 'не задан')})</label>
-        <input id="aiKey" type="password" placeholder="${isKilo ? 'Не требуется для Kilo Gateway' : 'sk-or-... / AIza... / sk-...'}" />
+        <label>API Key (${isKilo ? 'not needed for Kilo' : (state.hasAiKey ? 'already saved — leave empty to keep' : 'not set')})</label>
+        <input id="aiKey" type="password" placeholder="${isKilo ? 'Not required for Kilo Gateway' : 'sk-or-... / AIza... / sk-...'}" />
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn full" id="saveAiBtn">Сохранить ИИ</button>
-        ${state.hasAiKey ? '<button class="btn danger" id="clearAiBtn">Удалить ключ</button>' : ''}
+        <button class="btn full" id="saveAiBtn">Save AI Config</button>
+        ${state.hasAiKey ? '<button class="btn danger" id="clearAiBtn">Clear Key</button>' : ''}
       </div>
     </div>
   `;
@@ -378,24 +378,17 @@ function bindEvents() {
     });
   });
 
-  const saveTexts = document.getElementById('saveTextsBtn');
-  if (saveTexts) {
-    saveTexts.addEventListener('click', () => {
-      patchSettings({
-        welcomeText: document.getElementById('welcomeInput').value,
-        rulesText: document.getElementById('rulesInput').value,
-      }, 'Тексты сохранены');
-    });
-  }
+  document.getElementById('saveTextsBtn')?.addEventListener('click', () => {
+    patchSettings({
+      welcomeText: document.getElementById('welcomeInput').value,
+      rulesText: document.getElementById('rulesInput').value,
+    }, 'Texts saved');
+  });
 
-  const resetRec = document.getElementById('resetRecBtn');
-  if (resetRec) {
-    resetRec.addEventListener('click', () => {
-      patchSettings({ resetRecommended: true }, '🛡️ Применена рекомендуемая защита');
-    });
-  }
+  document.getElementById('resetRecBtn')?.addEventListener('click', () => {
+    patchSettings({ resetRecommended: true }, '🛡️ Recommended settings restored');
+  });
 
-  // Mod actions in logs
   root.querySelectorAll('button[data-mod]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       try {
@@ -411,7 +404,7 @@ function bindEvents() {
 
   const runQuick = async (action, extra = {}) => {
     const uid = Number(document.getElementById('quickUid')?.value);
-    if (!uid) return showToast('Введи числовой user_id');
+    if (!uid) return showToast('Enter a numeric user_id');
     try {
       haptic('medium');
       const res = await callApi('modAction', { action, userId: uid, ...extra });
@@ -426,7 +419,6 @@ function bindEvents() {
   document.getElementById('qMute')?.addEventListener('click', () => runQuick('mute', { minutes: 60 }));
   document.getElementById('qTrust')?.addEventListener('click', () => runQuick('trust'));
 
-  // Filters
   document.getElementById('addWordBtn')?.addEventListener('click', async () => {
     const val = document.getElementById('newWordInput').value.trim();
     if (!val) return;
@@ -435,7 +427,7 @@ function bindEvents() {
       state.settings.stopWords = res.stopWords;
       renderHeader();
       renderTab();
-      showToast('✅ Добавлено');
+      showToast('✅ Added');
     } catch (e) { showToast('❌ ' + e.message); }
   });
 
@@ -446,7 +438,7 @@ function bindEvents() {
         state.settings.stopWords = res.stopWords;
         renderHeader();
         renderTab();
-        showToast('🗑️ Удалено');
+        showToast('🗑️ Removed');
       } catch (e) { showToast('❌ ' + e.message); }
     });
   });
@@ -459,7 +451,7 @@ function bindEvents() {
       state.settings.allowedDomainsExtra = res.allowedDomainsExtra;
       state.settings.blockedDomainsExtra = res.blockedDomainsExtra;
       renderTab();
-      showToast('✅ Домен разрешён');
+      showToast('✅ Domain allowed');
     } catch (e) { showToast('❌ ' + e.message); }
   });
 
@@ -481,7 +473,7 @@ function bindEvents() {
       state.settings.allowedDomainsExtra = res.allowedDomainsExtra;
       state.settings.blockedDomainsExtra = res.blockedDomainsExtra;
       renderTab();
-      showToast('🚫 Домен заблокирован');
+      showToast('🚫 Domain blocked');
     } catch (e) { showToast('❌ ' + e.message); }
   });
 
@@ -495,17 +487,16 @@ function bindEvents() {
     });
   });
 
-  // Triggers
   document.getElementById('addTrigBtn')?.addEventListener('click', async () => {
     const keyword = document.getElementById('trigKw').value.trim();
     const replyRu = document.getElementById('trigRu').value.trim();
     const replyEn = document.getElementById('trigEn').value.trim();
-    if (!keyword || !replyRu) return showToast('Заполни ключ и ответ RU');
+    if (!keyword || !replyRu) return showToast('Enter keyword and reply');
     try {
       const res = await callApi('manageLists', { kind: 'trigger', op: 'add', keyword, replyRu, replyEn });
       state.triggers = res.triggers;
       renderTab();
-      showToast('⚡ Триггер добавлен');
+      showToast('⚡ Trigger added');
     } catch (e) { showToast('❌ ' + e.message); }
   });
 
@@ -515,12 +506,11 @@ function bindEvents() {
         const res = await callApi('manageLists', { kind: 'trigger', op: 'remove', id: Number(b.dataset.delTrig) });
         state.triggers = res.triggers;
         renderTab();
-        showToast('🗑️ Триггер удалён');
+        showToast('🗑️ Trigger deleted');
       } catch (e) { showToast('❌ ' + e.message); }
     });
   });
 
-  // AI
   document.getElementById('saveAiBtn')?.addEventListener('click', () => {
     const payload = {
       aiProvider: document.getElementById('aiProvider').value,
@@ -531,11 +521,11 @@ function bindEvents() {
       payload.aiApiKey = keyVal;
       payload.aiSpamEnabled = true;
     }
-    patchSettings(payload, '🤖 Настройки ИИ сохранены');
+    patchSettings(payload, '🤖 AI config saved');
   });
 
   document.getElementById('clearAiBtn')?.addEventListener('click', () => {
-    patchSettings({ clearAiKey: true }, '🗑️ Ключ удалён, ИИ выключен');
+    patchSettings({ clearAiKey: true }, '🗑️ API key cleared');
   });
 }
 
@@ -552,7 +542,7 @@ function renderTab() {
 
 async function loadDashboard(showLoader = true) {
   if (showLoader) {
-    document.getElementById('content').innerHTML = '<div class="loader">Загрузка...</div>';
+    document.getElementById('content').innerHTML = '<div class="loader">Loading...</div>';
   }
   try {
     state = await callApi('dashboard', {});
@@ -576,11 +566,11 @@ document.getElementById('tabs').addEventListener('click', (ev) => {
 document.getElementById('raidBtn').addEventListener('click', () => {
   if (!state) return;
   const active = (state.settings.raidModeUntil || 0) > state.nowSec;
-  patchSettings({ raidMinutes: active ? 0 : 30 }, active ? '🟢 Анти-рейд выключен' : '🚨 Анти-рейд включён на 30 мин');
+  patchSettings({ raidMinutes: active ? 0 : 30 }, active ? '🟢 Anti-raid disabled' : '🚨 Anti-raid enabled (30m)');
 });
 
 document.getElementById('raidStopBtn').addEventListener('click', () => {
-  patchSettings({ raidMinutes: 0 }, '🟢 Анти-рейд выключен');
+  patchSettings({ raidMinutes: 0 }, '🟢 Anti-raid disabled');
 });
 
 loadDashboard();

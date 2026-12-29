@@ -14,7 +14,7 @@ export async function notifyOwner(chatId, {
   userId,
   reason,
   snippet = '',
-  mode = 'banned', // 'banned' | 'deleted' | 'review'
+  mode = 'banned',
 }) {
   const settings = await getChatSettings(chatId);
   if (!settings.dmLogsEnabled) return;
@@ -28,25 +28,20 @@ export async function notifyOwner(chatId, {
   const text =
     `${title}\n` +
     `👤 ${userLabel}\n` +
-    `📌 Причина: <b>${escapeHtml(reason)}</b>` +
+    `📌 Reason: <b>${escapeHtml(reason)}</b>` +
     (cleanSnippet ? `\n💬 <i>${escapeHtml(cleanSnippet)}</i>` : '');
 
   const buttons = [];
   if (uid > 0) {
     if (mode === 'banned') {
       buttons.push([
-        { text: '↩️ Разбанить', callback_data: `mod:unban:${chatId}:${uid}` },
-        { text: '🤝 Разбан + доверие', callback_data: `mod:unbantrust:${chatId}:${uid}` },
-      ]);
-    } else if (mode === 'review') {
-      buttons.push([
-        { text: '🔨 Забанить', callback_data: `mod:ban:${chatId}:${uid}` },
-        { text: '🤝 В доверенные', callback_data: `mod:trust:${chatId}:${uid}` },
+        { text: '↩️ Unban', callback_data: `mod:unban:${chatId}:${uid}` },
+        { text: '🤝 Unban + Trust', callback_data: `mod:unbantrust:${chatId}:${uid}` },
       ]);
     } else {
       buttons.push([
-        { text: '🔨 Забанить', callback_data: `mod:ban:${chatId}:${uid}` },
-        { text: '🤝 В доверенные', callback_data: `mod:trust:${chatId}:${uid}` },
+        { text: '🔨 Ban', callback_data: `mod:ban:${chatId}:${uid}` },
+        { text: '🤝 Trust', callback_data: `mod:trust:${chatId}:${uid}` },
       ]);
     }
   }
@@ -73,7 +68,7 @@ export async function handleModCallback(cb, action, rawChatId, rawUserId) {
   if (!chatId || !targetUid || !(await isChatAdmin(chatId, cb.from.id))) {
     await api.answerCallbackQuery({
       callback_query_id: cb.id,
-      text: '⛔ Нет прав.',
+      text: '⛔ Admin permissions required.',
       show_alert: true,
     });
     return;
@@ -90,39 +85,39 @@ export async function handleModCallback(cb, action, rawChatId, rawUserId) {
     } catch (e) {
       await api.answerCallbackQuery({
         callback_query_id: cb.id,
-        text: `Ошибка: ${e?.description || e?.message}`,
+        text: `Error: ${e?.description || e?.message}`,
         show_alert: true,
       });
       return;
     }
     if (action === 'unbantrust') {
       await upsertMember(chatId, targetUid, { trusted: true, safeCount: s.trustMessages, warns: 0 });
-      statusLine = '\n\n✅ <b>Разбанен и добавлен в доверенные</b>';
+      statusLine = '\n\n✅ <b>Unbanned &amp; marked trusted</b>';
     } else {
       await upsertMember(chatId, targetUid, { warns: 0 });
-      statusLine = '\n\n✅ <b>Разбанен</b>';
+      statusLine = '\n\n✅ <b>Unbanned</b>';
     }
-    await logModAction(chatId, targetUid, 'unban', 'кнопка из ЛС', cb.from.id);
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '✅ Готово!' });
+    await logModAction(chatId, targetUid, 'unban', 'DM button', cb.from.id);
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '✅ Done!' });
   } else if (action === 'trust') {
     await upsertMember(chatId, targetUid, { trusted: true, safeCount: s.trustMessages, warns: 0 });
-    statusLine = '\n\n🤝 <b>Добавлен в доверенные</b>';
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🤝 В доверенных!' });
+    statusLine = '\n\n🤝 <b>Marked as trusted</b>';
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🤝 Trusted!' });
   } else if (action === 'ban') {
     try {
       await api.banChatMember({ chat_id: chatId, user_id: targetUid });
     } catch (e) {
       await api.answerCallbackQuery({
         callback_query_id: cb.id,
-        text: `Ошибка: ${e?.description || e?.message}`,
+        text: `Error: ${e?.description || e?.message}`,
         show_alert: true,
       });
       return;
     }
     await upsertMember(chatId, targetUid, { trusted: false, warns: 0 });
-    await logModAction(chatId, targetUid, 'ban', 'кнопка из ЛС', cb.from.id);
-    statusLine = '\n\n🔨 <b>Забанен</b>';
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🔨 Забанен!' });
+    await logModAction(chatId, targetUid, 'ban', 'DM button', cb.from.id);
+    statusLine = '\n\n🔨 <b>Banned</b>';
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '🔨 Banned!' });
   }
 
   if (statusLine && cb.message) {

@@ -34,7 +34,7 @@ You receive the author's display name and message text.
 Classify whether this is unsolicited SPAM / SCAM.
 SPAM includes: crypto/investment/p2p/arbitrage shilling, "DM me for work/income", adult/18+/OnlyFans/profile-bio bait (including bait in the author's display name), unsolicited promotion of channels/courses/services/bots/casinos, phishing/airdrops/wallet drainers.
 NOT SPAM: normal discussion, questions, jokes, criticism, tech/AI talk, mentioning Telegram bots, sharing docs/code/GitHub/YouTube, short greetings ("привет", "круто", "thanks").
-Respond ONLY with raw JSON without markdown: {"spam": true|false, "confidence": 0.0-1.0, "reason": "short reason in Russian"}`;
+Respond ONLY with raw JSON without markdown: {"spam": true|false, "confidence": 0.0-1.0, "reason": "short reason in English"}`;
 
 function parseVerdict(rawText) {
   if (!rawText) return null;
@@ -49,7 +49,7 @@ function parseVerdict(rawText) {
     return {
       spam: obj.spam,
       confidence: Number.isFinite(confidence) ? confidence : 0,
-      reason: String(obj.reason || 'ИИ-фильтр').slice(0, 120),
+      reason: String(obj.reason || 'AI spam filter').slice(0, 120),
     };
   } catch (_) {
     return null;

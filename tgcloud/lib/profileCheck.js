@@ -57,7 +57,7 @@ export async function inspectUserProfile(userId, settings) {
             result = {
               suspicious: true,
               severity: 'high',
-              reason: `стоп-слово «${w}» в био/канале профиля`,
+              reason: `stop-word "${w}" in profile bio/channel`,
               details: combinedRaw.slice(0, 220),
             };
             break;
@@ -72,7 +72,7 @@ export async function inspectUserProfile(userId, settings) {
             result = {
               suspicious: true,
               severity: 'high',
-              reason: 'спам/18+/скам в био или личном канале профиля',
+              reason: 'spam/NSFW/scam in profile bio or personal channel',
               details: combinedRaw.slice(0, 220),
             };
             break;
@@ -88,7 +88,7 @@ export async function inspectUserProfile(userId, settings) {
             result = {
               suspicious: true,
               severity: 'review',
-              reason: `подозрительная ссылка в профиле (${u.slice(0, 50)})`,
+              reason: `suspicious link in profile (${u.slice(0, 50)})`,
               details: combinedRaw.slice(0, 220),
             };
             break;
@@ -101,7 +101,7 @@ export async function inspectUserProfile(userId, settings) {
         result = {
           suspicious: true,
           severity: 'high',
-          reason: `спам-канал в профиле (@${pUsername})`,
+          reason: `spam personal channel (@${pUsername})`,
           details: combinedRaw.slice(0, 220),
         };
       }

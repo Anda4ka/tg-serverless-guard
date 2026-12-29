@@ -1,12 +1,15 @@
-name: Deploy to Telegram Serverless
+name: CI & Deploy to Telegram Serverless
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
-  deploy:
+  validate:
+    name: Validate JS syntax
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,6 +17,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Check JS syntax
+        run: |
+          for f in tgcloud/*.js tgcloud/*/*.js webapp/*.js; do
+            node --check "$f"
+          done
+          echo "All JS modules passed syntax check."
+
+  deploy:
+    name: Deploy to Telegram Serverless
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.AUTO_DEPLOY == 'true')
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify TGCLOUD_TOKEN secret
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: |
+          if [ -z "$TGCLOUD_TOKEN" ]; then
+            echo "::error::Missing TGCLOUD_TOKEN repository secret. Get it from @BotFather -> Serverless -> CLI Access -> Access token."
+            exit 1
+          fi
 
       - name: Install @tgcloud/cli
         run: npm install
@@ -54,12 +85,6 @@ jobs:
             }
             fs.writeFileSync(file, code);
           '
-
-      - name: Syntax check
-        run: |
-          for f in tgcloud/*.js tgcloud/*/*.js webapp/*.js; do
-            node --check "$f"
-          done
 
       - name: Deploy modules, Mini App, and cron schedules
         env:
