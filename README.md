@@ -132,6 +132,7 @@ Admin commands work in the group. Those marked **DM** also work in a private cha
 | `/triggers`, `/addtrigger`, `/deltrigger` · **DM** | Edits FAQ replies: `/addtrigger keyword \| reply \| English reply`. |
 | `/setrules`, `/welcome` · **DM** | Sets the rules and the welcome message. |
 | `/setai kilo\|openrouter\|gemini\|openai\|off` · **DM** | Chooses the AI provider. Send API keys only in a private chat. |
+| `/setcas [KEY\|off]` · **DM** | Saves or removes the CAS API key, or shows whether one is set. |
 | `/stats`, `/help` · **DM** | Shows 7-day totals or the command list. |
 
 Members can use `/rules`, `/id` and `/voteban`. An admin's `/voteban` bans at once.
@@ -145,21 +146,22 @@ The bot stores its data in your bot's own Telegram Serverless database and key-v
 | Moderation log: user ID, action, reason and time | 30 days |
 | Member state: user ID, trust, message count and warnings | Until you delete it |
 | Settings, stop-words, domains and FAQ replies | Until you change them |
-| Your AI provider key, if you add one | Until you clear it in the **AI** tab |
+| AI provider keys, one for each provider you add | Until you clear each one in the **AI** tab |
+| CAS API key, if you add one | Until you send `/setcas off` |
 
 Message text is not saved in the database. Results of a profile check, which can quote the bio, are cached for 12 hours. Owner alerts quote up to 260 characters of the message in your private chat with the bot.
 
 | Service | What it receives | When |
 | :--- | :--- | :--- |
 | [LoLs](https://lols.bot) | User ID | Someone joins or sends a first message, with banlists on |
-| [CAS](https://cas.chat) | User ID | Same as LoLs, but see the note below |
+| [CAS](https://cas.chat) | User ID | Same as LoLs, once you add a CAS API key |
 | [Kilo Gateway](https://kilo.ai) | Display name and message text | A newcomer posts, with AI on and Kilo selected |
 | [OpenRouter](https://openrouter.ai), [Gemini](https://ai.google.dev) or [OpenAI](https://platform.openai.com) | Display name and message text | A newcomer posts, with AI on and that provider selected; needs your own key |
 
-- **CAS lookups do not work at the moment.** CAS now requires an API key, and this version does not send one. LoLs lookups still work.
-- **Clear a saved AI key before you switch providers.** The bot keeps one key and sends it to whichever provider is selected.
+- **CAS needs your own API key.** Sign in to [combot.org](https://combot.org) with Telegram, open **Settings**, copy the **API key** and send `/setcas KEY` to the bot in a private chat. Without a key, only LoLs is checked.
+- **Each AI key goes only to its own provider.** After you switch to a provider without a saved key, the AI check is skipped until you add one. Kilo needs no key.
 - **If a service is down, its check is skipped** and the other filters still run.
-- **Prices and limits can change.** Kilo currently needs no key for the default model. Check the terms of Telegram Serverless and your AI provider before you rely on them.
+- **Prices and limits can change.** Check the terms of Telegram Serverless and your AI provider before you rely on them.
 
 ## Troubleshooting
 
