@@ -1,0 +1,16 @@
+{
+  "static": {
+    "source": "webapp",
+    "spa": true
+  },
+  "schedules": {
+    "daily-cleanup": {
+      "task": "dailyCleanup",
+      "cron": "0 3 * * *"
+    },
+    "daily-digest": {
+      "task": "dailyDigest",
+      "cron": "0 18 * * *"
+    }
+  }
+}

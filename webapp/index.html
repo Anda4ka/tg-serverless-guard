@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TG Serverless Guard — Admin</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">🛡️</div>
+        <div>
+          <h1 id="chatTitle">TG Serverless Guard</h1>
+          <div id="chatSub" class="sub">Загрузка...</div>
+        </div>
+      </div>
+      <button id="raidBtn" class="raid-pill" type="button">🚨 Анти-рейд</button>
+    </header>
+
+    <div id="raidBanner" class="raid-banner hidden">
+      <span>🚨 <b>Анти-рейд активен</b> — <span id="raidTimer"></span></span>
+      <button id="raidStopBtn" type="button">Выключить</button>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi"><div class="kpi-val" id="kpiBans">—</div><div class="kpi-lbl">Баны (7д)</div></div>
+      <div class="kpi"><div class="kpi-val" id="kpiDels">—</div><div class="kpi-lbl">Удалено (7д)</div></div>
+      <div class="kpi"><div class="kpi-val" id="kpiCap">—</div><div class="kpi-lbl">Капча ✅/❌</div></div>
+      <div class="kpi"><div class="kpi-val" id="kpiWords">—</div><div class="kpi-lbl">Стоп-слов</div></div>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="guard">🛡️ Защита</button>
+      <button class="tab" data-tab="logs">📋 Логи</button>
+      <button class="tab" data-tab="filters">🚫 Фильтры</button>
+      <button class="tab" data-tab="triggers">⚡ FAQ</button>
+      <button class="tab" data-tab="ai">🤖 ИИ</button>
+    </nav>
+
+    <main id="content" class="content">
+      <div class="loader">Подключение к Telegram Serverless...</div>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

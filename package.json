@@ -1,0 +1,17 @@
+{
+  "name": "tg-serverless-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-VPS Telegram chat moderation bot + Mini App Admin Dashboard running 100% natively on Telegram Serverless",
+  "scripts": {
+    "deploy": "tgcloud push",
+    "migrate": "tgcloud migrate",
+    "bootstrap": "tgcloud run tasks/bootstrap '{}'",
+    "status": "tgcloud status",
+    "webhook": "tgcloud webhook"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0"
+  }
+}

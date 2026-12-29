@@ -1,0 +1,72 @@
+name: Deploy to Telegram Serverless
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install @tgcloud/cli
+        run: npm install
+
+      - name: Inject config from repository variables (optional)
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+          PRIMARY_CHAT_ID: ${{ vars.PRIMARY_CHAT_ID }}
+          CHANNEL_ID: ${{ vars.CHANNEL_ID }}
+          CHANNEL_USERNAME: ${{ vars.CHANNEL_USERNAME }}
+          OWNER_ID: ${{ vars.OWNER_ID }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "tgcloud/lib/config.js";
+            let code = fs.readFileSync(file, "utf8");
+            const tok = process.env.TGCLOUD_TOKEN || "";
+            const appPrefix = tok.split(":")[0];
+            if (/^app\d+$/.test(appPrefix)) {
+              const url = `https://${appPrefix}.tgcloud.ai/`;
+              code = code.replace(/export const MINI_APP_URL = .*?;/, `export const MINI_APP_URL = ${JSON.stringify(url)};`);
+            }
+            if (process.env.PRIMARY_CHAT_ID && /^-?\d+$/.test(process.env.PRIMARY_CHAT_ID.trim())) {
+              code = code.replace(/export const PRIMARY_CHAT_ID = .*?;/, `export const PRIMARY_CHAT_ID = ${process.env.PRIMARY_CHAT_ID.trim()};`);
+            }
+            if (process.env.CHANNEL_ID && /^-?\d+$/.test(process.env.CHANNEL_ID.trim())) {
+              code = code.replace(/export const CHANNEL_ID = .*?;/, `export const CHANNEL_ID = ${process.env.CHANNEL_ID.trim()};`);
+            }
+            if (process.env.CHANNEL_USERNAME) {
+              const uname = process.env.CHANNEL_USERNAME.trim().replace(/^@/, "");
+              code = code.replace(/export const CHANNEL_USERNAME = .*?;/, `export const CHANNEL_USERNAME = ${JSON.stringify(uname)};`);
+            }
+            if (process.env.OWNER_ID) {
+              const ids = process.env.OWNER_ID.split(",").map(s => s.trim()).filter(s => /^\d+$/.test(s));
+              if (ids.length) {
+                code = code.replace(/export const OWNER_IDS = new Set\(\[[\s\S]*?\]\);/, `export const OWNER_IDS = new Set([${ids.join(", ")}]);`);
+              }
+            }
+            fs.writeFileSync(file, code);
+          '
+
+      - name: Syntax check
+        run: |
+          for f in tgcloud/*.js tgcloud/*/*.js webapp/*.js; do
+            node --check "$f"
+          done
+
+      - name: Deploy modules, Mini App, and cron schedules
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: |
+          npx tgcloud fetch || true
+          npx tgcloud push --force
+          npx tgcloud migrate --yes
+          npx tgcloud webhook sync
+          npx tgcloud run tasks/bootstrap '{}'
