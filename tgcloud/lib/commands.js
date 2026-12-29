@@ -23,6 +23,7 @@ import { isChatAdmin, isMessageFromAdmin, getBotUsername } from './permissions.j
 import { buildSettingsView } from './ui.js';
 import { listTriggers, addTrigger, deleteTrigger } from './triggers.js';
 import { setAiKey, getAiKey } from './aiSpam.js';
+import { getCasKey, setCasKey, queryCas } from './antispam.js';
 
 function parseDurationSec(token) {
   if (!token) return null;
@@ -92,6 +93,7 @@ function buildHelpText() {
     `• <code>/rules</code>, <code>/setrules text</code> — chat rules\n` +
     `• <code>/welcome text</code> (<code>off</code> to disable)\n` +
     `• <code>/setai kilo|openrouter|gemini|openai [KEY] [model]</code>\n` +
+    `• <code>/setcas KEY</code> (<code>off</code> to remove) — CAS banlist API key\n` +
     `• <code>/stats</code> — 7-day moderation summary\n\n` +
     `<b>Members:</b> <code>/voteban</code> (reply), <code>/rules</code>`
   );
@@ -269,6 +271,42 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
     return true;
   }
 
+  if (cmd === '/setcas') {
+    const key = args[0] || '';
+    if (!key) {
+      const hasKey = Boolean(await getCasKey());
+      await replyFn(
+        `🛡️ <b>CAS banlist</b>: ${hasKey ? 'API key saved ✅' : 'no API key, CAS lookups are skipped'}\n\n` +
+        `Get a key at combot.org → Settings → API key, then send <code>/setcas YOUR_KEY</code>.\n` +
+        `Remove it with <code>/setcas off</code>.`
+      );
+      return true;
+    }
+    if (key.toLowerCase() === 'off') {
+      await setCasKey('');
+      await replyFn('❌ CAS API key removed. CAS lookups are skipped.');
+      return true;
+    }
+
+    let probe = null;
+    try {
+      probe = await queryCas(1, key);
+    } catch (e) {
+      console.warn('CAS key check failed', e?.message);
+    }
+    if (probe?.unauthorized) {
+      await replyFn('⚠️ CAS rejected this API key. It was not saved.');
+      return true;
+    }
+    await setCasKey(key);
+    await replyFn(
+      probe?.status === 200
+        ? '✅ CAS accepted the API key. CAS lookups are on.'
+        : '⚠️ API key saved, but CAS did not confirm that it works. Send the same command later to check it again.'
+    );
+    return true;
+  }
+
   if (cmd === '/setai') {
     const provider = (args[0] || '').toLowerCase();
     if (provider === 'off') {
@@ -412,7 +450,7 @@ export async function handlePrivateCommand(msg) {
     '/stats', '/raid', '/words', '/addword', '/delword',
     '/domains', '/allowdomain', '/blockdomain',
     '/triggers', '/addtrigger', '/deltrigger',
-    '/welcome', '/setrules', '/setai',
+    '/welcome', '/setrules', '/setai', '/setcas',
     '/ban', '/unban', '/mute', '/unmute',
   ]);
 
@@ -551,7 +589,7 @@ export async function handleGroupCommand(msg) {
     '/addword', '/delword', '/words',
     '/domains', '/allowdomain', '/blockdomain',
     '/triggers', '/addtrigger', '/deltrigger',
-    '/welcome', '/setrules', '/setai', '/help',
+    '/welcome', '/setrules', '/setai', '/setcas', '/help',
   ]);
 
   if (!adminCommands.has(cmd)) return false;
@@ -562,7 +600,7 @@ export async function handleGroupCommand(msg) {
     return true;
   }
 
-  // Always delete admin command in public group (especially important for /setai!)
+  // Always delete admin command in public group (especially important for /setai and /setcas!)
   await safeDeleteMessage(chatId, msg.message_id);
 
   if (cmd === '/help') {

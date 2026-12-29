@@ -1,4 +1,4 @@
-import { fetch, cache } from 'sdk';
+import { fetch, cache, kv } from 'sdk';
 import { isAllowedDomain } from './allowedDomains.js';
 import { PRIMARY_CHAT_ID, CHANNEL_ID, CHANNEL_USERNAME, EXTRA_ALLOWED_TG_USERNAMES } from './config.js';
 
@@ -18,6 +18,29 @@ export function normalizeText(raw) {
     .trim();
 }
 
+export async function getCasKey() {
+  try {
+    return (await kv.get('cas_key')) || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+export async function setCasKey(apiKey) {
+  const clean = String(apiKey || '').trim();
+  if (clean) await kv.set('cas_key', clean);
+  else await kv.delete('cas_key');
+}
+
+export async function queryCas(userId, apiKey) {
+  const res = await fetch(`https://api.cas.chat/check?user_id=${userId}`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  const unauthorized = res.status === 401;
+  const data = res.ok ? await res.json() : null;
+  return { banned: data?.ok === true, unauthorized, status: res.status };
+}
+
 export async function checkExternalBanlists(userId) {
   if (!userId) return { banned: false, source: '' };
 
@@ -28,11 +51,13 @@ export async function checkExternalBanlists(userId) {
   let result = { banned: false, source: '' };
 
   try {
-    const res = await fetch(`https://api.cas.chat/check?user_id=${userId}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.ok === true) {
+    const casKey = await getCasKey();
+    if (casKey) {
+      const cas = await queryCas(userId, casKey);
+      if (cas.banned) {
         result = { banned: true, source: 'CAS' };
+      } else if (cas.unauthorized) {
+        console.warn('CAS rejected the API key, set a new one with /setcas');
       }
     }
   } catch (e) {
