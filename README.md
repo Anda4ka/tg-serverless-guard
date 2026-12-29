@@ -1,7 +1,9 @@
+<p>
 <picture>
   <source media="(max-width: 640px)" srcset="assets/hero-phone.webp">
   <img src="assets/hero.webp" width="100%" alt="Serverless Guard, a Telegram moderation bot with CAPTCHA, anti-spam and a Mini App dashboard. The dashboard shows weekly counts and protection switches.">
 </picture>
+</p>
 
 Serverless Guard moderates a Telegram group or a channel's discussion chat. Admins manage it from a Mini App inside Telegram.
 
@@ -17,7 +19,7 @@ The bot, its database, its scheduled jobs and the dashboard all run on [Telegram
 | **Someone requests to join** | Sends the CAPTCHA in a private chat and approves or declines the request. |
 | **A newcomer posts** | Removes media, forwards, quotes from other channels, inline-bot posts and links outside a built-in list of 491 domains. Links to Telegram bots are allowed. |
 | **A newcomer looks like spam** | Checks the display name, bio, linked personal channel and message text. Clear matches are banned; a suspicious link in a profile is only reported to the owner. |
-| **Anyone uses a stop-word** | Deletes the message and adds a warning. Three warnings lead to a ban. Lookalike letters and hidden characters do not get around the filter. |
+| **Anyone uses a stop-word** | Deletes the message and adds a warning. Three warnings lead to a ban. Common lookalike letters and hidden characters are normalized first. |
 | **Anyone floods** | Mutes the member for 10 minutes after more than 5 messages in 10 seconds. |
 | **A foreign channel posts** | Deletes the message and bans that channel. Your own linked channel is exempt. |
 | **A raid starts** | `/raid` removes new joiners, declines join requests and deletes messages from untrusted members for 30 minutes, or for as long as you set, up to 24 hours. |
