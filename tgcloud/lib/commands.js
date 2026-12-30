@@ -251,8 +251,11 @@ async function execSharedAdminConfig(cmd, args, targetChatId, replyFn) {
   if (cmd === '/welcome') {
     const val = args.join(' ').trim();
     if (!val || val.toLowerCase() === 'off' || val === '-') {
+      await updateChatSettings(targetChatId, { welcomeText: 'off' });
+      await replyFn('🔇 Join welcome message disabled (restore default with <code>/welcome default</code>).');
+    } else if (val.toLowerCase() === 'default') {
       await updateChatSettings(targetChatId, { welcomeText: '' });
-      await replyFn('🔇 Post-CAPTCHA welcome message disabled.');
+      await replyFn('✅ Default quiet join welcome enabled.');
     } else {
       await updateChatSettings(targetChatId, { welcomeText: val });
       await replyFn('✅ Welcome message updated. Use <code>{user}</code> to mention the newcomer.');

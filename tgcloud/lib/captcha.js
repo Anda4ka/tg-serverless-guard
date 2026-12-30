@@ -1,7 +1,7 @@
 import { db, api, cache, tasks } from 'sdk';
 import { eq, and } from 'sdk/db';
 import { captchas } from '../schema.js';
-import { nowSec, formatUser, escapeHtml } from './config.js';
+import { nowSec, formatUser, escapeHtml, CHANNEL_USERNAME } from './config.js';
 import {
   getChatSettings,
   getMember,
@@ -9,11 +9,35 @@ import {
   logModAction,
   safeDeleteMessage,
   sendTempMessage,
+  sendPrivateInChat,
   upsertMember,
 } from './settings.js';
 import { checkExternalBanlists } from './antispam.js';
 import { notifyOwner } from './notify.js';
 import { detectLang, getT } from './i18n.js';
+
+async function sendWelcomeNotice(chatId, user, settings) {
+  const custom = String(settings?.welcomeText || '').trim();
+  if (custom.toLowerCase() === 'off') return;
+
+  const lang = detectLang(user, '', settings?.autoLangEnabled);
+  const t = getT(lang);
+  const msgText = custom
+    ? custom.replace(/\{user\}/gi, formatUser(user))
+    : t.welcomeDefault(formatUser(user));
+
+  const extra = CHANNEL_USERNAME
+    ? {
+        reply_markup: {
+          inline_keyboard: [[
+            { text: t.subNudgeBtn(CHANNEL_USERNAME), url: `https://t.me/${CHANNEL_USERNAME}` },
+          ]],
+        },
+      }
+    : {};
+
+  await sendPrivateInChat(chatId, user.id, msgText, 45, extra);
+}
 
 const EMOJI_POOL = [
   { emoji: '🍎', ru: 'яблоко', en: 'apple' },
@@ -71,9 +95,10 @@ export async function handleNewMember(chatId, user, addedByAdmin = false) {
     return;
   }
 
-  // Skip CAPTCHA for already-trusted returning members
+  // Skip CAPTCHA for already-trusted returning members (still greet privately)
   const existingMember = await getMember(chatId, user.id);
   if (existingMember?.trusted) {
+    await sendWelcomeNotice(chatId, user, settings);
     return;
   }
 
@@ -86,7 +111,7 @@ export async function handleNewMember(chatId, user, addedByAdmin = false) {
     return;
   }
 
-  // 1. Check CAS / LoLs external spammer databases
+  // 1. Check CAS external spammer database (LoLs is review-only to avoid false positives)
   if (settings.casEnabled) {
     const check = await checkExternalBanlists(user.id);
     if (check.banned && check.source === 'CAS') {
@@ -106,7 +131,10 @@ export async function handleNewMember(chatId, user, addedByAdmin = false) {
     }
   }
 
-  if (!settings.captchaEnabled) return;
+  if (!settings.captchaEnabled) {
+    await sendWelcomeNotice(chatId, user, settings);
+    return;
+  }
 
   // 2. Restrict member (read-only until captcha solved)
   try {
@@ -152,18 +180,34 @@ export async function handleNewMember(chatId, user, addedByAdmin = false) {
   const targetName = lang === 'en' ? target.en : target.ru;
 
   const text = t.captchaWelcome(formatUser(user), targetName, target.emoji, timeout);
+  const kb = buildCaptchaKeyboard(token, options);
 
-  let sent;
+  // Send CAPTCHA in quiet ephemeral mode (visible ONLY to the newcomer), fallback to normal message
+  let sent = null;
   try {
     sent = await api.sendMessage({
       chat_id: chatId,
       text,
       parse_mode: 'HTML',
-      reply_markup: buildCaptchaKeyboard(token, options),
+      ephemeral_message_parameters: { receiver_user_id: user.id },
+      reply_markup: kb,
     });
   } catch (e) {
-    console.warn('sendMessage captcha failed', e?.message);
-    return;
+    console.warn('ephemeral captcha failed, falling back to normal message', e?.description || e?.message);
+  }
+
+  if (!sent) {
+    try {
+      sent = await api.sendMessage({
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        reply_markup: kb,
+      });
+    } catch (e) {
+      console.warn('sendMessage captcha failed', e?.message);
+      return;
+    }
   }
 
   await db
@@ -351,11 +395,7 @@ export async function handleCaptchaCallback(cb, token, chosenIdx) {
       text: t.captchaPassedGroup,
     });
     await safeDeleteMessage(row.chatId, row.messageId);
-
-    if (settings.welcomeText && settings.welcomeText.trim()) {
-      const msgText = settings.welcomeText.replace(/\{user\}/gi, formatUser(cb.from));
-      await sendTempMessage(row.chatId, msgText, 45);
-    }
+    await sendWelcomeNotice(row.chatId, cb.from, settings);
     return;
   }
 

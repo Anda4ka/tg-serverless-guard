@@ -46,6 +46,8 @@ export const TEXTS = {
     subNudge: (userHtml, channelUsername) =>
       `🌿 ${userHtml}, загляни и подпишись на наш канал <b>@${channelUsername}</b> — там все главные посты, гайды и обновления!`,
     subNudgeBtn: (channelUsername) => `📢 Подписаться на @${channelUsername}`,
+    welcomeDefault: (userHtml) =>
+      `👋 Добро пожаловать в чат, ${userHtml}!\n\nОбщайся, задавай вопросы и делись опытом. Правила чата — по команде /rules.`,
     reasons: {
       links: 'сторонние ссылки запрещены для новых участников',
       forwards: 'пересылки запрещены для новых участников',
@@ -87,6 +89,8 @@ export const TEXTS = {
     subNudge: (userHtml, channelUsername) =>
       `🌿 ${userHtml}, consider subscribing to our channel <b>@${channelUsername}</b> for all updates, guides & posts!`,
     subNudgeBtn: (channelUsername) => `📢 Subscribe to @${channelUsername}`,
+    welcomeDefault: (userHtml) =>
+      `👋 Welcome to the chat, ${userHtml}!\n\nFeel free to chat, ask questions, and share ideas. Type /rules to view chat rules.`,
     reasons: {
       links: 'external links are restricted for new members',
       forwards: 'forwarded messages are restricted for new members',
