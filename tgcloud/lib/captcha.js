@@ -89,7 +89,7 @@ export async function handleNewMember(chatId, user, addedByAdmin = false) {
   // 1. Check CAS / LoLs external spammer databases
   if (settings.casEnabled) {
     const check = await checkExternalBanlists(user.id);
-    if (check.banned) {
+    if (check.banned && check.source === 'CAS') {
       try {
         await api.banChatMember({ chat_id: chatId, user_id: user.id });
       } catch (e) {
@@ -210,7 +210,7 @@ export async function handleJoinRequest(req) {
 
   if (settings.casEnabled) {
     const check = await checkExternalBanlists(user.id);
-    if (check.banned) {
+    if (check.banned && check.source === 'CAS') {
       try {
         await api.declineChatJoinRequest({ chat_id: chatId, user_id: user.id });
       } catch (_) {}

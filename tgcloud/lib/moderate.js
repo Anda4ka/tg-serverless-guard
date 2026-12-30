@@ -127,19 +127,32 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
   if (!isEdit && settings.casEnabled && userId && !member.trusted && (member.safeCount || 0) === 0) {
     const ext = await checkExternalBanlists(userId);
     if (ext.banned) {
-      await safeDeleteMessage(chatId, msg.message_id);
-      try {
-        await api.banChatMember({ chat_id: chatId, user_id: userId });
-      } catch (_) {}
-      await logModAction(chatId, userId, 'cas_ban', `Listed in ${ext.source} banlist`);
-      await notifyOwner(chatId, {
-        title: `🛡️ <b>Auto-ban via ${ext.source}</b>`,
-        user: msg.from,
-        reason: `Listed in ${ext.source} spam database`,
-        snippet: rawText,
-        mode: 'banned',
-      });
-      return;
+      if (ext.source === 'CAS') {
+        await safeDeleteMessage(chatId, msg.message_id);
+        try {
+          await api.banChatMember({ chat_id: chatId, user_id: userId });
+        } catch (_) {}
+        await logModAction(chatId, userId, 'cas_ban', `Listed in ${ext.source} banlist`);
+        await notifyOwner(chatId, {
+          title: `🛡️ <b>Auto-ban via ${ext.source}</b>`,
+          user: msg.from,
+          reason: `Listed in ${ext.source} spam database`,
+          snippet: rawText,
+          mode: 'banned',
+        });
+        return;
+      }
+      // LoLs has frequent false positives -> alert owner once for review instead of instant ban
+      const shouldAlert = await cache.add(`lols_alert:${chatId}:${userId}`, 1, { ttl: 86400 });
+      if (shouldAlert) {
+        await notifyOwner(chatId, {
+          title: `⚠️ <b>Flagged in ${ext.source} (no auto-ban)</b>`,
+          user: msg.from,
+          reason: `Listed in ${ext.source} — review manually`,
+          snippet: rawText,
+          mode: 'review',
+        });
+      }
     }
   }
 
@@ -162,13 +175,16 @@ export async function moderateMessage(msg, { isEdit = false } = {}) {
         });
         return;
       }
-      await notifyOwner(chatId, {
-        title: '🕵️ <b>Suspicious newcomer profile</b>',
-        user: msg.from,
-        reason: prof.reason,
-        snippet: `Profile: ${prof.details}${rawText ? ` | Message: ${rawText}` : ''}`,
-        mode: 'review',
-      });
+      const shouldAlert = await cache.add(`prof_alert:${chatId}:${userId}`, 1, { ttl: 86400 });
+      if (shouldAlert) {
+        await notifyOwner(chatId, {
+          title: '🕵️ <b>Suspicious newcomer profile</b>',
+          user: msg.from,
+          reason: prof.reason,
+          snippet: `Profile: ${prof.details}${rawText ? ` | Message: ${rawText}` : ''}`,
+          mode: 'review',
+        });
+      }
     }
   }
 

@@ -80,25 +80,21 @@ export async function handleModCallback(cb, action, rawChatId, rawUserId) {
   if (action === 'unban' || action === 'unbantrust') {
     try {
       await api.unbanChatMember({ chat_id: chatId, user_id: targetUid, only_if_banned: true });
-      const perms = await getDefaultChatPermissions(chatId);
-      await api.restrictChatMember({ chat_id: chatId, user_id: targetUid, permissions: perms }).catch(() => {});
     } catch (e) {
-      await api.answerCallbackQuery({
-        callback_query_id: cb.id,
-        text: `Error: ${e?.description || e?.message}`,
-        show_alert: true,
-      });
-      return;
+      const desc = String(e?.description || e?.message || '');
+      if (!/not banned|user not found|USER_NOT_PARTICIPANT/i.test(desc)) {
+        await api.answerCallbackQuery({
+          callback_query_id: cb.id,
+          text: `Error: ${desc.slice(0, 180)}`,
+          show_alert: true,
+        });
+        return;
+      }
     }
-    if (action === 'unbantrust') {
-      await upsertMember(chatId, targetUid, { trusted: true, safeCount: s.trustMessages, warns: 0 });
-      statusLine = '\n\n✅ <b>Unbanned &amp; marked trusted</b>';
-    } else {
-      await upsertMember(chatId, targetUid, { warns: 0 });
-      statusLine = '\n\n✅ <b>Unbanned</b>';
-    }
+    await upsertMember(chatId, targetUid, { trusted: true, safeCount: s.trustMessages, warns: 0 });
+    statusLine = '\n\n✅ <b>Unbanned &amp; marked trusted</b> (can rejoin via group link)';
     await logModAction(chatId, targetUid, 'unban', 'DM button', cb.from.id);
-    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '✅ Done!' });
+    await api.answerCallbackQuery({ callback_query_id: cb.id, text: '✅ Unbanned & trusted!' });
   } else if (action === 'trust') {
     await upsertMember(chatId, targetUid, { trusted: true, safeCount: s.trustMessages, warns: 0 });
     statusLine = '\n\n🤝 <b>Marked as trusted</b>';

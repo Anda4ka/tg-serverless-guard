@@ -80,23 +80,7 @@ export async function inspectUserProfile(userId, settings) {
         }
       }
 
-      // 3. Check sketchy invite/unknown links inside bio or personal channel description
-      if (!result.suspicious) {
-        const urls = extractUrls(combinedRaw);
-        for (const u of urls) {
-          if (!isAllowedUrl(u, settings)) {
-            result = {
-              suspicious: true,
-              severity: 'review',
-              reason: `suspicious link in profile (${u.slice(0, 50)})`,
-              details: combinedRaw.slice(0, 220),
-            };
-            break;
-          }
-        }
-      }
-
-      // 4. Flag if bio has personal channel with obvious promo wording
+      // 3. Flag if bio has personal channel with obvious promo wording
       if (!result.suspicious && pUsername && /(?:casino|bet|porn|xxx|sex|crypto_pump|airdrop|earn)/i.test(pUsername)) {
         result = {
           suspicious: true,

@@ -38,12 +38,15 @@ export default async function (input, ctx) {
     }
 
     if (action === 'unban') {
-      await api.unbanChatMember({ chat_id: chatId, user_id: targetUid, only_if_banned: true });
-      const perms = await getDefaultChatPermissions(chatId);
-      await api.restrictChatMember({ chat_id: chatId, user_id: targetUid, permissions: perms }).catch(() => {});
-      await upsertMember(chatId, targetUid, { warns: 0 });
+      try {
+        await api.unbanChatMember({ chat_id: chatId, user_id: targetUid, only_if_banned: true });
+      } catch (e) {
+        const desc = String(e?.description || e?.message || '');
+        if (!/not banned|user not found|USER_NOT_PARTICIPANT/i.test(desc)) throw e;
+      }
+      await upsertMember(chatId, targetUid, { trusted: true, safeCount: s.trustMessages, warns: 0 });
       await logModAction(chatId, targetUid, 'unban', 'Mini App', user.id);
-      return { ok: true, message: `User ${targetUid} unbanned.` };
+      return { ok: true, message: `User ${targetUid} unbanned and marked trusted.` };
     }
 
     if (action === 'trust') {
