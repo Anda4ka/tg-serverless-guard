@@ -245,7 +245,6 @@ function hasRestrictedMedia(msg) {
     (Array.isArray(msg.photo) && msg.photo.length > 0) ||
     msg.video ||
     msg.animation ||
-    msg.sticker ||
     msg.voice ||
     msg.video_note ||
     msg.document ||
@@ -391,7 +390,7 @@ export function inspectMessage(msg, settings, member) {
         violation: true,
         action: 'delete_hint',
         reasonKey: 'media',
-        reason: 'media, stickers, polls, and stories are restricted for new members',
+        reason: 'photos, videos, files, polls, and stories are restricted for new members',
       };
     }
 
